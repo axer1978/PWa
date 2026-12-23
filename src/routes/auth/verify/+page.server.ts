@@ -22,12 +22,17 @@ export const load: PageServerLoad = ({ url, setHeaders }) => {
 export const actions: Actions = {
 	default: async ({ request, cookies }) => {
 		const form = await request.formData();
-		const db = getDb();
-		const email = await consumeMagicLink(db, form.get('token'));
-		if (!email) return fail(400, { error: 'invalid' as const });
+		// All or nothing: if creating the session fails, the link stays usable.
+		const signedIn = await getDb().transaction(async (tx) => {
+			const email = await consumeMagicLink(tx, form.get('token'));
+			if (!email) return null;
+			const user = await upsertUserByEmail(tx, email);
+			const session = await createSession(tx, user.id, { ttlDays: getEnv().SESSION_TTL_DAYS });
+			return { user, session };
+		});
+		if (!signedIn) return fail(400, { error: 'invalid' as const });
 
-		const user = await upsertUserByEmail(db, email);
-		const session = await createSession(db, user.id, { ttlDays: getEnv().SESSION_TTL_DAYS });
+		const { user, session } = signedIn;
 		setSessionCookie(cookies, session.token, session.expiresAt);
 
 		const next = safeNext(String(form.get('next') ?? ''));

@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, lt, ne } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { magicLinks } from '../db/schema';
 import { hashToken, isWellFormedToken, newToken } from './tokens';
@@ -24,21 +24,31 @@ export async function createMagicLink(
 	// Opportunistic cleanup of links that expired more than a day ago.
 	await db.delete(magicLinks).where(lt(magicLinks.expiresAt, new Date(now.getTime() - 86_400_000)));
 
-	const recent = await db.$count(
-		magicLinks,
-		and(
-			eq(magicLinks.email, email),
-			gt(magicLinks.createdAt, new Date(now.getTime() - PER_EMAIL_WINDOW_MS))
-		)
-	);
-	if (recent >= PER_EMAIL_LIMIT) return { ok: false, reason: 'rate_limited' };
+	return db.transaction(async (tx) => {
+		// One request at a time per address; otherwise parallel requests would all
+		// count the same rows and slip past the limit together.
+		await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${email}, 0))`);
+		const recent = await tx.$count(
+			magicLinks,
+			and(
+				eq(magicLinks.email, email),
+				gt(magicLinks.createdAt, new Date(now.getTime() - PER_EMAIL_WINDOW_MS))
+			)
+		);
+		if (recent >= PER_EMAIL_LIMIT) return { ok: false, reason: 'rate_limited' };
 
-	const token = newToken();
-	const expiresAt = new Date(now.getTime() + opts.ttlMinutes * 60_000);
-	await db
-		.insert(magicLinks)
-		.values({ email, tokenHash: hashToken(token), createdAt: now, expiresAt });
-	return { ok: true, token, expiresAt };
+		const token = newToken();
+		const expiresAt = new Date(now.getTime() + opts.ttlMinutes * 60_000);
+		await tx
+			.insert(magicLinks)
+			.values({ email, tokenHash: hashToken(token), createdAt: now, expiresAt });
+		return { ok: true, token, expiresAt };
+	});
+}
+
+/** Forgets a link whose email couldn't be sent, so it doesn't count towards the limit. */
+export async function discardMagicLink(db: Db, token: string): Promise<void> {
+	await db.delete(magicLinks).where(eq(magicLinks.tokenHash, hashToken(token)));
 }
 
 /**

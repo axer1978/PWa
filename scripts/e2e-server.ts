@@ -12,7 +12,7 @@ import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 export const E2E = {
 	appPort: Number(process.env.E2E_APP_PORT ?? 4173),
 	dbPort: Number(process.env.E2E_DB_PORT ?? 54329),
-	outbox: '.outbox-e2e',
+	outbox: process.env.E2E_OUTBOX ?? '.outbox-e2e',
 	/** Reserved ISO "user-assigned" code, so no real visitor is ever affected. */
 	blockedCountry: 'ZZ'
 };

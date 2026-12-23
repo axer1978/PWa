@@ -1,11 +1,13 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { afterEach, describe, expect, it } from 'vitest';
-import { loadPlans } from '../../src/lib/server/config/plans';
+import { checkPacks, formatPrice, loadPlans } from '../../src/lib/server/config/plans';
 import { outboxSender } from '../../src/lib/server/email';
 import { magicLinkEmail } from '../../src/lib/server/email/templates';
-import { createRateLimiter } from '../../src/lib/server/rate-limit';
+import { describeError, describeMailError } from '../../src/lib/server/log';
+import { clientKey, createRateLimiter } from '../../src/lib/server/rate-limit';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -60,6 +62,18 @@ describe('rate limiter', () => {
 		expect(rl.hit('a', 1001)).toBe(true);
 	});
 
+	it.each([
+		['203.0.113.7', '203.0.113.7'],
+		['2001:db8:1:2:aaaa::1', '2001:db8:1:2::/64'],
+		['2001:DB8:1:2:ffff:1:2:3', '2001:db8:1:2::/64'],
+		['2001:db8::1', '2001:db8:0:0::/64'],
+		['::1', '0:0:0:0::/64'],
+		['::ffff:203.0.113.7', '203.0.113.7'],
+		['fe80::1%eth0', 'fe80:0:0:0::/64']
+	])('keys %s as %s', (ip, key) => {
+		expect(clientKey(ip)).toBe(key);
+	});
+
 	it('stays bounded in memory', () => {
 		const rl = createRateLimiter({ limit: 1, windowMs: 60_000, maxKeys: 3 });
 		for (const k of ['a', 'b', 'c', 'd', 'e']) rl.hit(k, 0);
@@ -68,7 +82,46 @@ describe('rate limiter', () => {
 	});
 });
 
+describe('logged errors', () => {
+	it('keep the SQL and the cause, but never the values', () => {
+		const cause = Object.assign(new Error('duplicate key value'), {
+			code: '23505',
+			detail: 'Key (email)=(alice@example.com) already exists.'
+		});
+		const text = describeError(new DrizzleQueryError('insert … $1', ['alice@example.com'], cause));
+		expect(text).toContain('insert … $1');
+		expect(text).toContain('23505');
+		expect(text).toMatch(/\n\s+at /);
+		expect(text).not.toContain('alice');
+	});
+
+	it('leave other errors intact', () => {
+		expect(describeError(new TypeError('boom'))).toContain('TypeError: boom');
+		expect(describeError('plain')).toBe('plain');
+	});
+
+	it('of failed emails do not quote the address', () => {
+		const e = Object.assign(new Error('550 <alice@example.com> rejected'), {
+			code: 'EENVELOPE',
+			responseCode: 550
+		});
+		expect(describeMailError(e)).toBe('Error code=EENVELOPE responseCode=550');
+	});
+});
+
 describe('plans config', () => {
+	it('refuses packs that sell missing or free sessions', () => {
+		const cfg = loadPlans(join(ROOT, 'config/plans.json'));
+		expect(() => checkPacks(cfg, new Map([['demo-pack', { access: 'paid' }]]))).not.toThrow();
+		expect(() => checkPacks(cfg, new Map([['demo-pack', { access: 'free' }]]))).toThrow(/is free/);
+		expect(() => checkPacks(cfg, new Map())).toThrow(/not a session/);
+	});
+
+	it('formats prices by the currency’s own decimals', () => {
+		expect(formatPrice(999, 'EUR')).toBe('€9.99');
+		expect(formatPrice(1500, 'JPY')).toBe('¥1,500');
+	});
+
 	it('the shipped config is valid and its packs reference real sessions', () => {
 		const cfg = loadPlans(join(ROOT, 'config/plans.json'));
 		expect(cfg.plans.map((p) => p.id)).toEqual(['monthly', 'yearly', 'starter-pack']);

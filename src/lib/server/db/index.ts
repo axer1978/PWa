@@ -22,6 +22,9 @@ export function getDb(): Db {
 			connect_timeout: 5
 		});
 		db = drizzle({ client, schema });
+		// adapter-node emits this once in-flight requests are done. Idle connections
+		// would otherwise keep the process alive until Docker kills it.
+		process.once('sveltekit:shutdown', () => void client.end({ timeout: 5 }));
 	}
 	return db;
 }

@@ -1,12 +1,13 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { safeNext } from '$lib/server/access';
 import { maskEmail, normalizeEmail } from '$lib/server/auth/email-address';
-import { createMagicLink } from '$lib/server/auth/magic-link';
+import { createMagicLink, discardMagicLink } from '$lib/server/auth/magic-link';
 import { getDb } from '$lib/server/db';
 import { getEmailSender } from '$lib/server/email';
 import { magicLinkEmail } from '$lib/server/email/templates';
 import { getEnv } from '$lib/server/env';
-import { createRateLimiter } from '$lib/server/rate-limit';
+import { describeMailError } from '$lib/server/log';
+import { clientKey, createRateLimiter } from '$lib/server/rate-limit';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -32,7 +33,7 @@ export const actions: Actions = {
 		const email = normalizeEmail(raw);
 		if (!email) return fail(400, { email: raw, error: 'invalid' as const });
 
-		if (!ipLimiter().hit(getClientAddress())) {
+		if (!ipLimiter().hit(clientKey(getClientAddress()))) {
 			return fail(429, { email, error: 'rate_limited' as const });
 		}
 
@@ -47,7 +48,8 @@ export const actions: Actions = {
 		try {
 			await getEmailSender(env).send(magicLinkEmail(email, url.href, env.MAGIC_LINK_TTL_MINUTES));
 		} catch (e) {
-			console.error(`[auth] sign-in email to ${maskEmail(email)} failed:`, e);
+			console.error(`[auth] sign-in email to ${maskEmail(email)} failed: ${describeMailError(e)}`);
+			await discardMagicLink(getDb(), link.token);
 			return fail(502, { email, error: 'send_failed' as const });
 		}
 		return { sent: true as const, email, ttlMinutes: env.MAGIC_LINK_TTL_MINUTES };

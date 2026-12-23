@@ -17,7 +17,13 @@ export interface EmailSender {
 
 /** Any SMTP server: Mailpit in dev, the chosen provider in production. */
 export function smtpSender(url: string, from: string): EmailSender {
-	const transport = nodemailer.createTransport(url);
+	// Someone is waiting on the sign-in form: fail in seconds, not nodemailer's default 2 minutes.
+	const transport = nodemailer.createTransport({
+		url,
+		connectionTimeout: 10_000,
+		greetingTimeout: 10_000,
+		socketTimeout: 20_000
+	});
 	return {
 		async send(m) {
 			await transport.sendMail({ from, to: m.to, subject: m.subject, text: m.text, html: m.html });

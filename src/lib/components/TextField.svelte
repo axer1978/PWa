@@ -29,7 +29,7 @@
 	/>
 	{#if hint}<p class="hint" id="{id}-hint">{hint}</p>{/if}
 	{#if error}
-		<p class="error" id="{id}-error">
+		<p class="error" id="{id}-error" role="alert">
 			<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15 14H1Z M8 6v4 M8 11.5v.5" /></svg>
 			{error}
 		</p>

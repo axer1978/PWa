@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, lte } from 'drizzle-orm';
 import type { Db } from '../db';
 import { sessions, users, type User } from '../db/schema';
 import { hashToken, isWellFormedToken, newToken } from './tokens';
@@ -30,6 +30,9 @@ export async function createSession(
 	opts: { ttlDays: number; now?: Date }
 ): Promise<{ token: string; expiresAt: Date }> {
 	const now = opts.now ?? new Date();
+	// Opportunistic cleanup: a session whose browser never returns is deleted here.
+	await db.delete(sessions).where(lte(sessions.expiresAt, now));
+
 	const token = newToken();
 	const expiresAt = new Date(now.getTime() + opts.ttlDays * DAY_MS);
 	await db.insert(sessions).values({ idHash: hashToken(token), userId, createdAt: now, expiresAt });

@@ -30,7 +30,9 @@ export default defineConfig({
 	webServer: external
 		? undefined
 		: {
-				command: 'npm run build && npx tsx scripts/e2e-server.ts',
+				// E2E_SKIP_BUILD=1 reuses build/, so two projects can run side by side
+				// (each with its own E2E_APP_PORT, E2E_DB_PORT and E2E_OUTBOX).
+				command: `${process.env.E2E_SKIP_BUILD ? '' : 'npm run build && '}npx tsx scripts/e2e-server.ts`,
 				url: `${baseURL}/healthz`,
 				timeout: 240_000,
 				reuseExistingServer: !process.env.CI,

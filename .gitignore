@@ -19,7 +19,7 @@ Thumbs.db
 
 # Dev/e2e email outboxes (EMAIL_TRANSPORT=outbox)
 /.outbox
-/.outbox-e2e
+/.outbox-e2e*
 
 # Test output
 /test-results

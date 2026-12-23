@@ -121,6 +121,28 @@ export function createCspHandle(extras: () => CspExtras): Handle {
 	};
 }
 
+/** The two faces every page uses; the other subsets load only if a page needs them. */
+const PRELOAD_FONT = /latin-(400|wght)-normal\.[^/]*woff2$/;
+
+/**
+ * Keeps personal and gated pages out of shared caches and, for gated ones, off
+ * the device; and preloads the main fonts so text doesn't visibly re-flow.
+ */
+export const pageHandle: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event, {
+		preload: ({ type, path }) =>
+			type === 'js' || type === 'css' || (type === 'font' && PRELOAD_FONT.test(path))
+	});
+	if (!response.headers.has('cache-control')) {
+		if (accessFor(event.url.pathname) !== 'public') {
+			response.headers.set('cache-control', 'private, no-store');
+		} else if (event.locals.user) {
+			response.headers.set('cache-control', 'private, no-cache');
+		}
+	}
+	return response;
+};
+
 export const gateHandle: Handle = async ({ event, resolve }) => {
 	const decision = gateDecision(event.url, event.locals.user, wantsPage(event));
 	if (decision.allow) return resolve(event);

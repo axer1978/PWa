@@ -45,6 +45,21 @@ export function loadPlans(path = process.env.PLANS_CONFIG ?? 'config/plans.json'
 	return PlansConfig.parse(JSON.parse(readFileSync(path, 'utf8')));
 }
 
+/** Throws if a pack sells a session that doesn't exist, or one that's free anyway. */
+export function checkPacks(
+	config: PlansConfig,
+	sessions: ReadonlyMap<string, { access: 'free' | 'paid' }>
+): void {
+	const problems = config.plans.flatMap((p) =>
+		p.kind === 'pack'
+			? p.sessions
+					.filter((id) => sessions.get(id)?.access !== 'paid')
+					.map((id) => `pack "${p.id}": "${id}" is ${sessions.has(id) ? 'free' : 'not a session'}`)
+			: []
+	);
+	if (problems.length) throw new Error(`Invalid plans config:\n  - ${problems.join('\n  - ')}`);
+}
+
 let cached: PlansConfig | undefined;
 export function getPlans(): PlansConfig {
 	cached ??= loadPlans();
@@ -53,5 +68,8 @@ export function getPlans(): PlansConfig {
 
 /** Display price, e.g. "€9.99". Locale-neutral formatting for now. */
 export function formatPrice(minor: number, currency: string): string {
-	return new Intl.NumberFormat('en', { style: 'currency', currency }).format(minor / 100);
+	const format = new Intl.NumberFormat('en', { style: 'currency', currency });
+	// Not every currency has cents: JPY has 0 decimals, KWD has 3.
+	const decimals = format.resolvedOptions().maximumFractionDigits ?? 2;
+	return format.format(minor / 10 ** decimals);
 }

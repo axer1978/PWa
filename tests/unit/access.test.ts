@@ -78,6 +78,8 @@ describe('route access policy', () => {
 
 	it('treats build assets as public', () => {
 		expect(accessFor('/_app/immutable/entry/start.js')).toBe('public');
+		expect(accessFor('/_app/version.json')).toBe('public');
+		expect(accessFor('/_app/remote/abc/fn')).toBe('verified');
 	});
 });
 
@@ -87,6 +89,12 @@ describe('safeNext (open-redirect guard)', () => {
 		['/play/x?resume=1', '/play/x?resume=1'],
 		['//evil.example', undefined],
 		['/\\evil.example', undefined],
+		['/.//evil.example', undefined],
+		['/x/..//evil.example', undefined],
+		['/./\\evil.example', undefined],
+		['/%2e//evil.example', undefined],
+		['/\t/evil.example', undefined],
+		['/library?next=//fine-in-a-query', '/library?next=//fine-in-a-query'],
 		['https://evil.example/', undefined],
 		['javascript:alert(1)', undefined],
 		['library', undefined],

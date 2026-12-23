@@ -20,7 +20,8 @@ const RULES: ReadonlyArray<readonly [RegExp, Access]> = [
 	[/^\/auth\/verify\/?$/, 'public'],
 	// Build assets are hashed JS/CSS/fonts. adapter-node serves them before the
 	// hooks run anyway; the SFW check proves they hold no content.
-	[/^\/_app\//, 'public'],
+	// Listed one by one: SvelteKit can also serve callable endpoints under /_app.
+	[/^\/_app\/(immutable\/|version\.json$|env\.js$)/, 'public'],
 	[/^\/(favicon\.svg|robots\.txt|manifest\.webmanifest|service-worker\.js)$/, 'public'],
 	[/^\/icons\/[a-z0-9._-]+$/, 'public'],
 	// Server-to-server: authenticated by the processor's/provider's signature.
@@ -46,13 +47,15 @@ export function accessFor(pathname: string): Access {
 /**
  * A same-origin path to return to after sign-in, or undefined. Rejects
  * absolute and protocol-relative URLs ("//evil", "/\\evil") to prevent open redirects.
+ * The result is checked after normalising, because "/.//evil" only becomes
+ * "//evil" once the dot segment is removed.
  */
 export function safeNext(value: string | null | undefined): string | undefined {
 	if (!value || value.length > 512) return undefined;
-	if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return undefined;
+	if (!value.startsWith('/')) return undefined;
 	try {
 		const url = new URL(value, 'http://x.invalid');
-		if (url.origin !== 'http://x.invalid') return undefined;
+		if (url.origin !== 'http://x.invalid' || url.pathname.startsWith('//')) return undefined;
 		return url.pathname + url.search;
 	} catch {
 		return undefined;

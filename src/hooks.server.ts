@@ -1,7 +1,7 @@
 import type { HandleServerError, ServerInit } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { geoPolicy } from '$lib/server/config/env-schema';
-import { getPlans } from '$lib/server/config/plans';
+import { checkPacks, getPlans } from '$lib/server/config/plans';
 import { getCatalog } from '$lib/server/content/catalog';
 import { cspExtras, type CspExtras } from '$lib/server/csp';
 import { getDb } from '$lib/server/db';
@@ -11,8 +11,10 @@ import {
 	createCspHandle,
 	createGeoHandle,
 	createSessionHandle,
-	gateHandle
+	gateHandle,
+	pageHandle
 } from '$lib/server/hooks';
+import { describeError } from '$lib/server/log';
 
 let countryReader: CountryReader | undefined;
 let extras: CspExtras = { 'form-action': [], 'media-src': [], 'connect-src': [] };
@@ -22,8 +24,7 @@ let extras: CspExtras = { 'form-action': [], 'media-src': [], 'connect-src': [] 
 // accepts a single request.
 export const init: ServerInit = async () => {
 	const env = getEnv();
-	getCatalog();
-	getPlans();
+	checkPacks(getPlans(), getCatalog().byId);
 	extras = cspExtras(env);
 
 	const path = env.GEOIP_DB_PATH ?? DEFAULT_GEOIP_PATH;
@@ -45,7 +46,10 @@ export const init: ServerInit = async () => {
 export const handleError: HandleServerError = ({ error, event, status, message }) => {
 	const id = crypto.randomUUID().slice(0, 8);
 	if (status >= 500) {
-		console.error(`[error ${id}] ${event.request.method} ${event.url.pathname}`, error);
+		console.error(
+			`[error ${id}] ${event.request.method} ${event.url.pathname}`,
+			describeError(error)
+		);
 		return { message: 'Something went wrong', id };
 	}
 	return { message, id };
@@ -55,5 +59,6 @@ export const handle = sequence(
 	createGeoHandle({ policy: () => geoPolicy(getEnv()), reader: () => countryReader }),
 	createSessionHandle({ db: getDb, ttlDays: () => getEnv().SESSION_TTL_DAYS }),
 	gateHandle,
+	pageHandle,
 	createCspHandle(() => extras)
 );

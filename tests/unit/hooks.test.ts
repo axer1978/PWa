@@ -13,7 +13,8 @@ import {
 	createGeoHandle,
 	createSessionHandle,
 	gateDecision,
-	gateHandle
+	gateHandle,
+	pageHandle
 } from '../../src/lib/server/hooks';
 import { createTestDb } from '../helpers/test-db';
 
@@ -72,6 +73,24 @@ async function outcome(run: () => Promise<Response>) {
 const anon = null;
 const unverified: SessionUser = { id: 'u1', email: 'a@example.com', avVerified: false };
 const verified: SessionUser = { ...unverified, avVerified: true };
+
+describe('page caching', () => {
+	it.each([
+		['/', anon, null],
+		['/', unverified, 'private, no-cache'],
+		['/account', unverified, 'private, no-store'],
+		['/library', verified, 'private, no-store']
+	])('%s as %o → %s', async (path, user, expected) => {
+		const res = await pageHandle({ event: event(path, { user }), resolve: ok() });
+		expect(res.headers.get('cache-control')).toBe(expected);
+	});
+
+	it('leaves a route’s own policy alone', async () => {
+		const resolve = async () => new Response('', { headers: { 'cache-control': 'max-age=60' } });
+		const res = await pageHandle({ event: event('/library', { user: verified }), resolve });
+		expect(res.headers.get('cache-control')).toBe('max-age=60');
+	});
+});
 
 describe('gate', () => {
 	it.each([

@@ -4,6 +4,7 @@ import { normalizeEmail, maskEmail } from '../../src/lib/server/auth/email-addre
 import {
 	consumeMagicLink,
 	createMagicLink,
+	discardMagicLink,
 	PER_EMAIL_LIMIT,
 	PER_EMAIL_WINDOW_MS
 } from '../../src/lib/server/auth/magic-link';
@@ -110,6 +111,24 @@ describe('magic links', () => {
 		expect(later.ok).toBe(true);
 	});
 
+	it('hold the limit when requests arrive at the same moment', async () => {
+		const results = await Promise.all(
+			Array.from({ length: 8 }, () =>
+				createMagicLink(db, 'a@example.com', { ttlMinutes: 15, now: t0 })
+			)
+		);
+		expect(results.filter((r) => r.ok)).toHaveLength(PER_EMAIL_LIMIT);
+	});
+
+	it('whose email failed to send do not count towards the limit', async () => {
+		for (let i = 0; i < PER_EMAIL_LIMIT + 2; i++) {
+			const link = await createMagicLink(db, 'a@example.com', { ttlMinutes: 15, now: t0 });
+			if (!link.ok) throw new Error('unexpected');
+			await discardMagicLink(db, link.token);
+			expect(await consumeMagicLink(db, link.token, { now: t0 })).toBeNull();
+		}
+	});
+
 	it('do not create a user until one is used', async () => {
 		await createMagicLink(db, 'a@example.com', { ttlMinutes: 15, now: t0 });
 		expect(await db.$count(users)).toBe(0);
@@ -143,6 +162,14 @@ describe('sessions', () => {
 		const s = await createSession(db, user.id, { ttlDays, now: t0 });
 		expect(await validateSession(db, s.token, { ttlDays, now: at(ttlDays * DAY) })).toBeNull();
 		expect(await db.$count(sessions)).toBe(0);
+	});
+
+	it('that expired are cleaned up when someone signs in', async () => {
+		const user = await upsertUserByEmail(db, 'a@example.com');
+		await createSession(db, user.id, { ttlDays, now: t0 });
+		await createSession(db, user.id, { ttlDays, now: at(DAY) });
+		await createSession(db, user.id, { ttlDays, now: at(ttlDays * DAY) });
+		expect(await db.$count(sessions)).toBe(2);
 	});
 
 	it('end on sign-out', async () => {
