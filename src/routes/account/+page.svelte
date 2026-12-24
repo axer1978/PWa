@@ -4,6 +4,8 @@
 	import PageShell from '$lib/components/PageShell.svelte';
 
 	let { data } = $props();
+	// UTC, so the server and the browser render the same day.
+	const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 </script>
 
 <PageShell title="Account" signedIn>
@@ -27,14 +29,46 @@
 			</div>
 			<div>
 				<dt class="label">Plan</dt>
-				<!-- Plans, renewal date and the one-click cancel link arrive in Phase 5. -->
-				<dd>Free. <a href={resolve('/pricing')}>See plans</a></dd>
+				{#if data.subscription}
+					<dd>
+						{data.subscription.name}.
+						{#if data.subscription.cancelled}
+							Cancelled; you keep access until {day.format(data.subscription.periodEnd)}.
+						{:else}
+							Renews on {day.format(data.subscription.periodEnd)}.
+						{/if}
+					</dd>
+				{:else}
+					<dd>Free. <a href={resolve('/pricing')}>See plans</a></dd>
+				{/if}
 			</div>
+			{#if data.packs.length}
+				<div>
+					<dt class="label">Packs</dt>
+					<dd>{data.packs.join(', ')}</dd>
+				</div>
+			{/if}
 		</dl>
 
-		<form method="POST" action={resolve('/logout')}>
-			<Button type="submit" variant="secondary" full>Sign out</Button>
-		</form>
+		<div class="actions">
+			<Button href="/library" full>Your library</Button>
+			{#if data.subscription?.cancelUrl}
+				<!-- The processor's own signed cancel page. -->
+				<Button href={data.subscription.cancelUrl} variant="secondary" full rel="noreferrer">
+					Cancel subscription
+				</Button>
+			{/if}
+			<form method="POST" action={resolve('/logout')}>
+				<Button type="submit" variant="secondary" full>Sign out</Button>
+			</form>
+		</div>
+
+		<nav class="data" aria-label="Your data">
+			<Button href="/account/export" variant="quiet" download="account-data.json">
+				Download your data
+			</Button>
+			<Button href="/account/delete" variant="quiet">Delete account</Button>
+		</nav>
 	</section>
 </PageShell>
 
@@ -62,5 +96,16 @@
 
 	.addr {
 		overflow-wrap: anywhere;
+	}
+
+	.actions {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.data {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--space-2);
 	}
 </style>

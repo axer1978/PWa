@@ -17,7 +17,7 @@ let db: Db | undefined;
 export function getDb(): Db {
 	if (!db) {
 		const client = postgres(databaseUrl(getEnv()), {
-			max: 10,
+			max: getEnv().DB_POOL_MAX,
 			idle_timeout: 30,
 			connect_timeout: 5
 		});

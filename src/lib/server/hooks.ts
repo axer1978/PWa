@@ -12,6 +12,12 @@ import { isBlocked, resolveCountry, type CountryReader } from './geo';
 /** Paths that skip geo-blocking and session lookup entirely. */
 const INFRA_PATHS = new Set(['/healthz', '/favicon.svg', '/robots.txt']);
 
+/**
+ * Signed server-to-server calls. Geo-blocking is about listeners: applied to a
+ * processor's servers it would silently lose payments, refunds and cancellations.
+ */
+const SERVER_CALLS = /^\/(pay\/postback|av\/webhook)\/[a-z]+\/?$/;
+
 /** A browser page navigation (or SvelteKit's client-side data request for one). */
 export function wantsPage(event: Pick<RequestEvent, 'request' | 'isDataRequest'>): boolean {
 	if (event.isDataRequest) return true;
@@ -27,7 +33,7 @@ export function createGeoHandle(deps: {
 }): Handle {
 	return async ({ event, resolve }) => {
 		const path = event.url.pathname;
-		if (INFRA_PATHS.has(path)) return resolve(event);
+		if (INFRA_PATHS.has(path) || SERVER_CALLS.test(path)) return resolve(event);
 
 		let ip: string | undefined;
 		try {

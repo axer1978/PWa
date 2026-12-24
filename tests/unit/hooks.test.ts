@@ -74,6 +74,24 @@ const anon = null;
 const unverified: SessionUser = { id: 'u1', email: 'a@example.com', avVerified: false };
 const verified: SessionUser = { ...unverified, avVerified: true };
 
+it('geo-blocking never applies to signed server-to-server calls', async () => {
+	const policy = {
+		blocked: new Set<string>(),
+		unknown: 'block' as const,
+		header: 'x-country-code'
+	};
+	const handle = createGeoHandle({ policy: () => policy, reader: () => undefined });
+	for (const [path, status] of [
+		['/pay/postback/verotel', 200],
+		['/av/webhook/yoti', 200],
+		['/pay/return', 303],
+		['/av/callback/yoti', 303]
+	] as const) {
+		const got = await outcome(async () => handle({ event: event(path), resolve: ok() }));
+		expect(got.status, path).toBe(status);
+	}
+});
+
 describe('page caching', () => {
 	it.each([
 		['/', anon, null],

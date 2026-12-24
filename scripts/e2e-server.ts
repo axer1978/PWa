@@ -26,6 +26,9 @@ const env = {
 	// server and Playwright's readiness probe must agree.
 	HOST: 'localhost',
 	DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${E2E.dbPort}/postgres?sslmode=disable`,
+	// PGlite has a single session behind its socket: parallel connections would mix
+	// up each other's statements. Real Postgres has no such limit.
+	DB_POOL_MAX: '1',
 	APP_SECRET: 'dev-only-e2e-secret-0123456789abcdef0123456789',
 	EMAIL_TRANSPORT: 'outbox',
 	// Every test signs in from the same IP; the real limit is unit-tested.

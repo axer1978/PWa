@@ -30,9 +30,9 @@
 					<p class="price">{plan.price} <span class="per">{plan.per}</span></p>
 				</div>
 				<p class="desc">{plan.description}</p>
-				<!-- Checkout is wired up in Phase 5; for now this leads through sign-in. -->
 				<!-- Secondary: the prices carry the accent; one light source per screen. -->
-				<Button href={data.signedIn ? '/account' : '/login?next=/account'} variant="secondary" full>
+				<!-- The gate adds sign-in and the age check on the way, and comes back here. -->
+				<Button href="/checkout?plan={plan.id}" variant="secondary" full>
 					Choose {plan.name}
 				</Button>
 			</li>

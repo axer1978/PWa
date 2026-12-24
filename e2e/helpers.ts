@@ -56,6 +56,14 @@ export async function requestLink(page: Page, email: string, next?: string): Pro
 	return latestMagicLink(email);
 }
 
+/**
+ * Playwright's WebKit build for Windows has no Web Audio and can't play audio
+ * from memory. The Linux build (CI) and every real browser we target can.
+ */
+export function canPlaySound(page: Page): Promise<boolean> {
+	return page.evaluate(() => typeof AudioContext !== 'undefined');
+}
+
 /** Full magic-link sign-in; ends wherever the app redirects after "Continue". */
 export async function signIn(page: Page, email: string, next?: string): Promise<void> {
 	const link = await requestLink(page, email, next);

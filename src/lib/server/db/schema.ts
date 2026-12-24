@@ -77,7 +77,7 @@ export const sessions = pgTable(
 export type User = typeof users.$inferSelect;
 
 // ---------------------------------------------------------------------------
-// Age verification (Phase 3)
+// Age verification
 // ---------------------------------------------------------------------------
 
 export const AV_ATTEMPT_STATES = ['started', 'passed', 'failed', 'expired', 'error'] as const;
@@ -115,7 +115,7 @@ export const avAttempts = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Payments and entitlements (Phase 5)
+// Payments and entitlements
 // ---------------------------------------------------------------------------
 
 /**
@@ -227,7 +227,7 @@ export const entitlements = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Playback progress (Phase 4): resume across reloads and devices
+// Playback progress: resume across reloads and devices
 // ---------------------------------------------------------------------------
 
 export const playbackProgress = pgTable(

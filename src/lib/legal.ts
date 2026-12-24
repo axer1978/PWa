@@ -40,7 +40,8 @@ export const LEGAL_DOCS: Record<'terms' | 'privacy' | 'age', LegalDoc> = {
 					'Your email address, to sign you in with one-time links.',
 					'The result of your age check: that you were verified, when, and the provider’s reference number. We never receive or store identity documents or photos.',
 					'Your plan and the payment events our processor sends us. We never see or store card details.',
-					'A sign-in session (a random token, stored only as a hash).'
+					'A sign-in session (a random token, stored only as a hash).',
+					'How far you got in each session and the choices that led there, so you can pick up where you left off.'
 				]
 			},
 			{

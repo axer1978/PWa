@@ -8,7 +8,7 @@ import {
 } from '../../engine/validate';
 
 // File-system side of session validation. Used by scripts/validate-sessions.ts
-// and, from Phase 3, by the server's session catalog.
+// and by the server's session catalog.
 
 export interface SessionFileResult extends ValidationResult {
 	file: string;

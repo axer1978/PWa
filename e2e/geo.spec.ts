@@ -37,7 +37,7 @@ test.describe('geo-blocking', () => {
 	test('a blocked country cannot request a sign-in link', async ({ request, baseURL }) => {
 		const res = await request.post(`${geoURL}/login`, {
 			form: { email: 'blocked@example.com' },
-			headers: { origin: new URL(`${geoURL}/`, baseURL).origin, ...BLOCKED }
+			headers: { origin: new URL(baseURL!).origin, ...BLOCKED }
 		});
 		expect(res.status()).toBe(451);
 	});

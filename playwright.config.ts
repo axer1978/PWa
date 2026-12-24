@@ -25,7 +25,14 @@ export default defineConfig({
 	},
 	projects: [
 		{ name: 'mobile-safari', use: { ...devices['iPhone 15'] } },
-		{ name: 'mobile-chrome', use: { ...devices['Pixel 7'] } }
+		{
+			name: 'mobile-chrome',
+			use: {
+				...devices['Pixel 7'],
+				// ignoreHTTPSErrors doesn't cover service workers; this does.
+				launchOptions: { args: external ? ['--ignore-certificate-errors'] : [] }
+			}
+		}
 	],
 	webServer: external
 		? undefined

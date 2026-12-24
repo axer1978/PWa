@@ -1,3 +1,4 @@
+import { planView } from '$lib/server/config/plan-view';
 import { formatPrice, getPlans } from '$lib/server/config/plans';
 import type { PageServerLoad } from './$types';
 
@@ -5,13 +6,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = () => {
 	const { currency, plans } = getPlans();
 	return {
-		plans: plans.map((p) => ({
-			id: p.id,
-			name: p.name,
-			description: p.description,
-			price: formatPrice(p.priceMinor, currency),
-			per: p.kind === 'subscription' ? (p.interval === 'month' ? 'per month' : 'per year') : 'once'
-		})),
+		plans: plans.map((p) => planView(p, currency)),
 		freePrice: formatPrice(0, currency)
 	};
 };

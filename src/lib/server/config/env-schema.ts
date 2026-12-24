@@ -35,6 +35,9 @@ export const envSchema = z
 		POSTGRES_HOST: z.string().min(1).default('localhost'),
 		POSTGRES_PORT: z.coerce.number().int().positive().default(5432),
 
+		/** Connections the app may open to Postgres. */
+		DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+
 		AV_PROVIDER: z.enum(['mock', 'yoti']).default('mock'),
 		PAYMENT_PROVIDER: z.enum(['mock', 'verotel']).default('mock'),
 		STORAGE_DRIVER: z.enum(['local', 'bunny']).default('local'),

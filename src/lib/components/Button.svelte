@@ -14,6 +14,11 @@
 		type?: 'button' | 'submit' | 'reset';
 		name?: string;
 		value?: string;
+		/** Submit buttons: which named action to post to. */
+		formaction?: string;
+		/** Links only. */
+		rel?: string;
+		download?: string;
 		children: Snippet;
 	}
 

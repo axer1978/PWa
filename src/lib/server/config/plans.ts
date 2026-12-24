@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Id } from '../../engine/schema';
 
 // Plans and prices come from config/plans.json (path overridable with
-// PLANS_CONFIG), never from code. Payment wiring arrives in Phase 5.
+// PLANS_CONFIG), never from code.
 
 const base = {
 	id: Id,
