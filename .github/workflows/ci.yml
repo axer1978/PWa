@@ -120,7 +120,15 @@ jobs:
           age-keygen -o "$RUNNER_TEMP/age.key"
           echo "BACKUP_AGE_RECIPIENT=$(age-keygen -y "$RUNNER_TEMP/age.key")" > infra/backup.env
       - name: Start the stack
-        run: docker compose up -d --build --wait --wait-timeout 180
+        run: |
+          set -o pipefail
+          # On failure, repeat the end of the output as an annotation: those can be
+          # read without signing in to GitHub, unlike the logs.
+          docker compose up -d --build --wait --wait-timeout 180 2>&1 | tee up.log || {
+            docker compose ps -a | tee -a up.log
+            echo "::error title=Stack did not start::$(tail -c 3000 up.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          }
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
       - name: E2E through Caddy

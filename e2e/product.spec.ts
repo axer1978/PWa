@@ -11,6 +11,8 @@ async function verifiedUser(page: Page, email: string) {
 }
 
 async function accessible(page: Page) {
+	// No fades: a scan in the middle of one measures a colour nobody ever reads.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	const { violations } = await new AxeBuilder({ page }).analyze();
 	expect(violations.map((v) => `${page.url()} ${v.id}: ${v.help}`)).toEqual([]);
 }
