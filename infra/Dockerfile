@@ -21,7 +21,7 @@ COPY --from=build --chown=node:node /app/build ./build
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --chown=node:node drizzle ./drizzle
-COPY --chown=node:node infra/migrate.mjs ./infra/migrate.mjs
+COPY --chown=node:node infra/migrate.mjs infra/admin.mjs ./infra/
 COPY --chown=node:node config ./config
 COPY --chown=node:node sessions ./sessions
 USER node

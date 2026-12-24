@@ -30,7 +30,8 @@ Thumbs.db
 
 # Local backups and restore-test scratch
 /backups
-/infra/restore-test/.work
+/infra/umami.env
+/infra/backup.env
 
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*

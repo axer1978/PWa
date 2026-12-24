@@ -24,7 +24,22 @@
 
 	# CSP for HTML comes from SvelteKit (hash-based). Set a strict one only if the
 	# upstream response didn't carry its own (JSON, media, static files).
-	header ?Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+	# The service worker is the exception: the policy on its file governs its own
+	# requests, and 'none' would block every page load it handles.
+	@worker path /service-worker.js
+	@notWorker not path /service-worker.js
+	header @worker ?Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+	header @notWorker ?Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
 
-	reverse_proxy app:3000
+	# Optional analytics (compose profile "analytics"): only the tracker and its
+	# collector are public. The dashboard is on 127.0.0.1:3001 of the server.
+	@stats path /stats/script.js /stats/api/send
+	handle @stats {
+		uri strip_prefix /stats
+		reverse_proxy umami:3000
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
 }

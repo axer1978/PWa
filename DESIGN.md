@@ -157,7 +157,7 @@ active/pressed, disabled, loading, empty, error, long content.**
 
 - Placeholder only in this repo: "Demo session N", "Path A / Path B". The owner adds real copy.
 - Pre-gate copy is SFW and neutral. Nothing from `sessions/` or `content/` may appear before the
-  age gate (checked automatically from Phase 6).
+  age gate (checked by `npm run check:sfw` and `e2e/sfw.spec.ts`).
 - Errors say what happened and what to do next, in plain words.
 
 ## Anti-slop block (never violate)

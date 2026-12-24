@@ -16,4 +16,12 @@ test-results
 playwright-report
 blob-report
 coverage
-infra/restore-test/.work
+
+# Not needed in the image: editing them shouldn't trigger a rebuild.
+*.md
+compose.yaml
+e2e
+tests
+infra/*
+!infra/migrate.mjs
+!infra/admin.mjs

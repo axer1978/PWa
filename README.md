@@ -7,14 +7,15 @@ Postgres + Caddy).
 All content in this repo is placeholder: generated test tones and neutral labels. See
 [ASSUMPTIONS.md](ASSUMPTIONS.md) for constraints, decisions and unverified items.
 
-> Status: **Phase 2 (public pages, magic-link sign-in, default-deny gate, geo-blocking)**. Later
-> phases add age verification, the player, payments and ops. Design system: [DESIGN.md](DESIGN.md).
+> Status: **the MVP is built**: public pages, magic-link sign-in, geo-blocking, age verification,
+> payments, player and operations. Before launch it still needs real accounts, content and legal text:
+> see [Before going live](RUNBOOKS.md#before-going-live). Design system: [DESIGN.md](DESIGN.md).
 
 ## Prerequisites
 
 - Docker Desktop (Windows/macOS) or Docker Engine + the Compose plugin (Linux), Compose ≥ 2.20
 - Node.js ≥ 22.12 (24 LTS recommended) for running tooling outside Docker
-- ffmpeg, for generating placeholder audio (from Phase 1)
+- ffmpeg, for generating placeholder audio (`npm run audio:placeholder`)
 
 ## Quick start (Docker)
 
@@ -56,8 +57,16 @@ npm run test:e2e              # e2e on mobile Safari (WebKit) + mobile Chrome em
 
 By default `test:e2e` builds the app and starts a self-contained stack (`scripts/e2e-server.ts`:
 PGlite over its Postgres socket, with sign-in emails written to `.outbox-e2e/`). To run against the compose
-stack instead: `E2E_BASE_URL=https://localhost MAILPIT_URL=http://127.0.0.1:8025
-E2E_GEO_URL=http://127.0.0.1:3000 npm run test:e2e`.
+stack instead (Postgres 16, Mailpit, Caddy), set `BLOCKED_COUNTRIES=ZZ` and `AUTH_LINKS_PER_IP=1000`
+in `.env`, start it, and run:
+
+```sh
+E2E_BASE_URL=https://localhost MAILPIT_URL=http://127.0.0.1:8025 E2E_GEO_URL=http://127.0.0.1:3000 \
+E2E_DATABASE_URL=postgres://app:dev-only-change-me@127.0.0.1:5432/app npm run test:e2e
+```
+
+Playwright's WebKit for Windows can't play sound, so the steps that need it are skipped there. They
+run on Linux and in CI.
 
 ## Scripts
 
@@ -70,6 +79,7 @@ E2E_GEO_URL=http://127.0.0.1:3000 npm run test:e2e`.
 | `npm test`                    | Vitest unit tests                                          |
 | `npm run test:e2e`            | Playwright e2e (see Tests)                                 |
 | `npm run check:banned`        | Fails if a banned vendor is depended on or referenced      |
+| `npm run check:sfw`           | Fails if session content leaks into the built client files |
 | `npm run db:generate`         | Generate a migration from `src/lib/server/db/schema.ts`    |
 | `npm run db:migrate`          | Apply migrations                                           |
 | `npm run audio:placeholder`   | Generate placeholder clips with ffmpeg (`--force` to redo) |
@@ -133,6 +143,9 @@ invalid (for example, mock providers in production).
 | `PAYMENT_PROVIDER`                            | no       | `mock` (dev only) \| `verotel`                                          |
 | `STORAGE_DRIVER`                              | no       | `local` \| `bunny`                                                      |
 | `ALLOW_MOCKS`                                 | no       | Staging only; refused in production                                     |
+| `DB_POOL_MAX`                                 | no       | Database connections the app may open (default 10)                      |
+| `BUNNY_*`, `YOTI_*`, `VEROTEL_*`              | no       | Required once that provider is selected; see `RUNBOOKS.md`              |
+| `UMAMI_WEBSITE_ID`                            | no       | Turns on the self-hosted analytics tag                                  |
 | `DOMAIN`                                      | no       | Caddy site address; `localhost` in dev                                  |
 | `HSTS_MAX_AGE`                                | prod     | ≥ 15552000 in production                                                |
 | `GEO_COUNTRY_HEADER`                          | no       | Country header name from a trusted upstream                             |
@@ -142,11 +155,12 @@ invalid (for example, mock providers in production).
 
 ```
 compose.yaml            includes infra/docker-compose.yml so `docker compose up` works from the root
-infra/                  Dockerfile, compose stack, Caddyfile, migration runner
+infra/                  Dockerfile, compose stack, Caddyfile, migrations, backups, support CLI
 drizzle/                generated SQL migrations
 src/lib/engine/         session schema, runtime and validator (shared by server and player)
 src/lib/server/         server-only code (config, db, content, …)
 src/lib/server/access.ts default-deny route policy (every route is gated unless listed public)
+src/lib/player/         audio player: controller plus Web Audio and <audio> outputs
 src/lib/components/     design-system components (Leader = the signature countdown)
 src/routes/             SvelteKit routes
 config/plans.json       plans and prices (placeholder values)
@@ -157,6 +171,7 @@ tests/unit/             Vitest
 e2e/                    Playwright (mobile Safari + mobile Chrome emulation)
 ```
 
-## Deploying to a fresh VPS
+## Deploying and operating
 
-Covered in Phase 6, together with the backup/restore guide (`infra/restore.md`) and `RUNBOOKS.md`.
+[RUNBOOKS.md](RUNBOOKS.md) covers deployment, going live, adding sessions, refunds and emergencies.
+[infra/restore.md](infra/restore.md) covers backups and restore.

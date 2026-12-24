@@ -59,6 +59,8 @@ jobs:
           retention-days: 30
       - name: Build
         run: npm run build
+      - name: No session content in the client files
+        run: npm run check:sfw
 
   e2e:
     runs-on: ubuntu-24.04
@@ -77,8 +79,7 @@ jobs:
           path: content/audio
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
-      # Self-contained stack (PGlite + file outbox). Phase 6 adds a run against
-      # the real compose stack (Postgres 16, Mailpit, Caddy).
+      # Self-contained stack (PGlite + file outbox); the "stack" job runs the real one.
       - name: E2E (mobile Safari + mobile Chrome)
         run: npm run test:e2e
       - if: failure()
@@ -90,12 +91,59 @@ jobs:
             test-results
           retention-days: 7
 
-  image:
+  # The production images behind Caddy: Postgres 16, Mailpit, and an encrypted
+  # backup that is restored and checked.
+  stack:
     runs-on: ubuntu-24.04
     needs: verify
     steps:
       - uses: actions/checkout@v5
-      - name: Build app image
-        run: docker build -f infra/Dockerfile -t pwa-audio:ci .
-      - name: Validate compose config
-        run: cp .env.example .env && docker compose config --quiet
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Placeholder audio from the verify job
+        uses: actions/download-artifact@v4
+        with:
+          name: placeholder-audio
+          path: content/audio
+      - name: Lint shell scripts
+        run: shellcheck infra/backup/*.sh scripts/*.sh
+      - name: Configure
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends age
+          sed -e 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=dev,prod/' \
+            -e 's/^BLOCKED_COUNTRIES=.*/BLOCKED_COUNTRIES=ZZ/' .env.example > .env
+          echo AUTH_LINKS_PER_IP=1000 >> .env
+          age-keygen -o "$RUNNER_TEMP/age.key"
+          echo "BACKUP_AGE_RECIPIENT=$(age-keygen -y "$RUNNER_TEMP/age.key")" > infra/backup.env
+      - name: Start the stack
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: E2E through Caddy
+        env:
+          E2E_BASE_URL: https://localhost
+          E2E_GEO_URL: http://127.0.0.1:3000
+          MAILPIT_URL: http://127.0.0.1:8025
+          E2E_DATABASE_URL: postgres://app:dev-only-change-me@127.0.0.1:5432/app
+        run: npm run test:e2e
+      - name: Back up and restore
+        run: |
+          set -euo pipefail
+          docker compose exec -T backup backup now
+          docker compose cp backup:/backups "$RUNNER_TEMP/backups"
+          latest=$(find "$RUNNER_TEMP/backups" -name 'db-*.dump.age' | sort | tail -1)
+          infra/backup/restore-test.sh "$latest" "$RUNNER_TEMP/age.key"
+      - if: failure()
+        run: docker compose logs --tail 200
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-stack
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

@@ -3,10 +3,18 @@
 #
 # Paths below are relative to infra/. Every service reads the root .env via
 # env_file; no ${VAR} interpolation is used in this file (see ASSUMPTIONS.md A-07).
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  # Without a limit, container logs grow until the disk is full.
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
 services:
   postgres:
+    <<: *defaults
     image: postgres:16-alpine
-    restart: unless-stopped
     env_file: ../.env
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -19,10 +27,13 @@ services:
       retries: 20
 
   app:
+    <<: *defaults
     build:
       context: ..
       dockerfile: infra/Dockerfile
-    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
     env_file: ../.env
     environment:
       POSTGRES_HOST: postgres
@@ -42,8 +53,8 @@ services:
       - '127.0.0.1:3000:3000'
 
   caddy:
+    <<: *defaults
     image: caddy:2-alpine
-    restart: unless-stopped
     env_file: ../.env
     ports:
       - '80:80'
@@ -54,17 +65,64 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - app
+      app:
+        condition: service_healthy
 
   mailpit:
+    <<: *defaults
     image: axllent/mailpit:v1.31
     profiles: [dev]
-    restart: unless-stopped
     ports:
       - '127.0.0.1:8025:8025' # web UI + API
       - '127.0.0.1:1025:1025' # SMTP
 
+  # Nightly encrypted database backups (infra/restore.md). PROD profile only.
+  backup:
+    <<: *defaults
+    build: ./backup
+    profiles: [prod]
+    # backup.env holds the off-site credentials; the app never sees them.
+    env_file:
+      - path: ../.env
+      - path: backup.env
+        required: false
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - backups:/backups
+    # The app migrates the database first; a backup before that would be empty.
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      # Unhealthy once the newest good backup is more than 26 hours old.
+      test: ['CMD', '/usr/local/bin/backup', 'check']
+      interval: 10m
+      timeout: 5s
+      retries: 1
+      start_period: 5m
+
+  # Optional self-hosted, cookieless analytics (RUNBOOKS.md, "Analytics").
+  umami:
+    <<: *defaults
+    image: ghcr.io/umami-software/umami:3.5
+    profiles: [analytics]
+    # Its own credentials only: it never sees the app's secrets or database.
+    env_file:
+      - path: umami.env
+        required: false
+    ports:
+      - '127.0.0.1:3001:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
+  backups:
   pgdata:
   caddy_data:
   caddy_config:
