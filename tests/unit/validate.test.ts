@@ -193,11 +193,9 @@ describe('session files', () => {
 		}
 
 		const results = validateSessionDir(SESSIONS, { clipsDir: clips });
-		expect(results.map((r) => basename(r.file))).toEqual([
-			'demo-free.json',
-			'demo-pack.json',
-			'demo-sub.json'
-		]);
+		expect(results.map((r) => basename(r.file))).toEqual(
+			expect.arrayContaining(['demo-free.json', 'demo-pack.json', 'demo-sub.json'])
+		);
 		for (const r of results) expect(r.issues, r.file).toEqual([]);
 
 		// An empty or absent file counts as missing.

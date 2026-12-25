@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Graph } from '../../engine/graph';
 import { Id, StateKey, StateValue, type State } from '../../engine/schema';
@@ -101,12 +101,20 @@ export async function saveProgress(
 	now: Date = new Date()
 ): Promise<ProgressDto> {
 	const values = { ...progress, updatedAt: now };
+	const ending = JSON.stringify([progress.nodeId]);
 	const [row] = await db
 		.insert(playbackProgress)
-		.values({ userId, sessionId, ...values })
+		.values({ userId, sessionId, ...values, endings: progress.done ? [progress.nodeId] : [] })
 		.onConflictDoUpdate({
 			target: [playbackProgress.userId, playbackProgress.sessionId],
-			set: values
+			set: progress.done
+				? {
+						...values,
+						endings: sql`case when ${playbackProgress.endings} @> ${ending}::jsonb
+							then ${playbackProgress.endings}
+							else ${playbackProgress.endings} || ${ending}::jsonb end`
+					}
+				: values
 		})
 		.returning();
 	return toDto(row!);

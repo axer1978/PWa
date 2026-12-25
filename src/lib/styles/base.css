@@ -35,11 +35,16 @@ figure {
 }
 
 h1,
+h2,
+h3 {
+	font-weight: var(--weight-strong);
+	text-wrap: balance;
+}
+
+h1,
 h2 {
 	font-family: var(--font-display);
-	font-weight: 400;
-	letter-spacing: -0.01em;
-	text-wrap: balance;
+	font-weight: var(--weight-display);
 }
 
 h1 {
@@ -53,9 +58,8 @@ h2 {
 }
 
 h3 {
-	font-size: var(--text-lg);
-	line-height: var(--lh-lg);
-	font-weight: var(--weight-strong);
+	font-size: var(--text-md);
+	line-height: var(--lh-md);
 }
 
 p,

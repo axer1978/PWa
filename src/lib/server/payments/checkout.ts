@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Plan, PlansConfig } from '../config/plans';
 import type { Db } from '../db';
 import { checkouts, entitlements, paymentEvents } from '../db/schema';
-import { liveEntitlements } from '../entitlements';
+import { liveEntitlements, opensGroup } from '../entitlements';
 import type { PaymentProvider } from './types';
 
 // Starting a purchase: a checkouts row (its id is the reference the processor
@@ -52,6 +52,7 @@ export async function startCheckout(
 	if (plan.kind === 'subscription' && live.some((e) => e.kind === 'subscription')) {
 		return { ok: false, reason: 'already_subscribed' };
 	}
+	if (plan.kind === 'pass' && opensGroup(live)) return { ok: false, reason: 'already_owned' };
 	if (plan.kind === 'pack') {
 		const owned = new Set(live.flatMap((e) => (e.kind === 'pack' ? (e.sessionIds ?? []) : [])));
 		const samePlan = live.some((e) => e.kind === 'pack' && e.planId === plan.id);

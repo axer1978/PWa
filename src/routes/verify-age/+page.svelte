@@ -12,11 +12,13 @@
 	let pending = $derived(problem === 'pending' && data.retryUrl !== null);
 	let rateLimited = $derived(problem === 'rate_limited');
 	let label = $derived(
-		pending
-			? 'Start a new check'
-			: problem && problem !== 'pending'
-				? 'Try again'
-				: 'Confirm my age'
+		!data.provider
+			? "I'm 18 or older"
+			: pending
+				? 'Start a new check'
+				: problem && problem !== 'pending'
+					? 'Try again'
+					: 'Confirm my age'
 	);
 </script>
 
@@ -30,11 +32,19 @@
 <PageShell title="Confirm your age" signedIn>
 	<section class="av">
 		<header>
-			<h1>Confirm you're an adult</h1>
-			<p class="lead">
-				Every session is for adults only. Before anything plays, an independent age-check provider
-				confirms that you're an adult. It takes about a minute.
-			</p>
+			{#if data.provider}
+				<h1>Confirm you're an adult</h1>
+				<p class="lead">
+					The law in your country asks for more than your word. An independent age-check provider
+					confirms that you're an adult. It takes about a minute.
+				</p>
+			{:else}
+				<h1>Are you 18 or older?</h1>
+				<p class="lead">
+					Everything past this point is for adults only. If you're old enough, come in. No documents
+					needed.
+				</p>
+			{/if}
 		</header>
 
 		{#if problem === 'declined'}
@@ -67,23 +77,25 @@
 			</Notice>
 		{/if}
 
-		<ul class="facts" aria-label="How the age check works">
-			<li>
-				<span class="label">Independent</span>
-				<span>The check happens on the provider's own secure page, not on ours.</span>
-			</li>
-			<li>
-				<span class="label">Private</span>
-				<span>
-					We keep only the result: that you passed, when, and the provider's reference. Never your
-					documents, photos or date of birth.
-				</span>
-			</li>
-			<li>
-				<span class="label">Once</span>
-				<span>One successful check per account is enough.</span>
-			</li>
-		</ul>
+		{#if data.provider}
+			<ul class="facts" aria-label="How the age check works">
+				<li>
+					<span class="label">Independent</span>
+					<span>The check happens on the provider's own secure page, not on ours.</span>
+				</li>
+				<li>
+					<span class="label">Private</span>
+					<span>
+						We keep only the result: that you passed, when, and the provider's reference. Never your
+						documents, photos or date of birth.
+					</span>
+				</li>
+				<li>
+					<span class="label">Once</span>
+					<span>One successful check per account is enough.</span>
+				</li>
+			</ul>
+		{/if}
 
 		<div class="actions">
 			{#if pending && data.retryUrl}
@@ -111,9 +123,10 @@
 					{starting ? 'Starting…' : label}
 				</Button>
 			</form>
+			{#if !data.provider}<Button href="/" variant="secondary" full>No, take me back</Button>{/if}
 		</div>
 
-		{#if data.simulated}
+		{#if data.provider && data.simulated}
 			<p class="fine">Development build: the provider is simulated, and no real check happens.</p>
 		{/if}
 	</section>

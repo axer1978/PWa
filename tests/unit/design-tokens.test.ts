@@ -27,8 +27,8 @@ function contrast(a: string, b: string): number {
 
 describe('design tokens', () => {
 	it('defines the confirmed palette', () => {
-		expect(tokens['color-dominant']).toBe('#0b0b0d');
-		expect(tokens['color-accent']).toBe('#e8b04b');
+		expect(tokens['color-dominant']).toBe('#0d080c');
+		expect(tokens['color-accent']).toBe('#ee5577');
 	});
 
 	const TEXT = 4.5; // WCAG AA, normal text
@@ -48,6 +48,8 @@ describe('design tokens', () => {
 		['color-on-accent', 'color-accent', TEXT],
 		['color-on-accent', 'color-accent-hover', TEXT],
 		['color-on-accent', 'color-accent-pressed', TEXT],
+		['color-gold', 'color-dominant', TEXT],
+		['color-gold', 'color-surface', TEXT],
 		['color-border-strong', 'color-dominant', UI],
 		['color-border-strong', 'color-surface-raised', UI],
 		['dim-fg', 'dim-bg', TEXT],

@@ -39,8 +39,11 @@ const env = {
 	GEO_COUNTRY_HEADER: 'X-Country-Code',
 	GEOIP_DB_PATH: 'data/geoip/none.mmdb',
 	AV_PROVIDER: 'mock',
+	AGE_CHECK_COUNTRIES: 'GB',
 	PAYMENT_PROVIDER: 'mock',
-	STORAGE_DRIVER: 'local'
+	STORAGE_DRIVER: 'local',
+	// With a key in the environment, the demo talks to the real model.
+	CHAT_PROVIDER: process.env.CHAT_API_KEY ? 'api' : 'mock'
 };
 
 function run(cmd: string, args: string[]): Promise<void> {

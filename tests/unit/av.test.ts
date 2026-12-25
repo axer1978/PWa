@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSession, validateSession } from '../../src/lib/server/auth/session';
 import { createMockProvider, signedMockCallback } from '../../src/lib/server/av/mock';
 import { handleYotiNotification } from '../../src/lib/server/av/notifications';
 import { afterVerified, callbackRedirect } from '../../src/lib/server/av/redirects';
@@ -10,7 +11,8 @@ import {
 	ATTEMPT_TTL_MS,
 	ATTEMPTS_PER_HOUR,
 	beginVerification,
-	completeVerification
+	completeVerification,
+	confirmAdult
 } from '../../src/lib/server/av/service';
 import { createYotiProvider, verifyYotiNotification } from '../../src/lib/server/av/yoti';
 import type { Db } from '../../src/lib/server/db';
@@ -204,6 +206,27 @@ describe('Yoti', () => {
 		expect((await send(signed({ session_key: 'session-9' }))).status).toBe(200);
 		expect(await isVerified(user.id)).toBe(true);
 	});
+});
+
+it('takes your own word, except where a provider is needed, and a provider then outranks it', async () => {
+	const user = await person(db, 'a@example.com');
+	await confirmAdult(db, user.id);
+	expect(await isVerified(user.id)).toBe(true);
+
+	const { token } = await createSession(db, user.id, { ttlDays: 1 });
+	const seen = async (needsProvider: boolean) =>
+		(await validateSession(db, token, { ttlDays: 1, needsProvider }))?.user.avVerified;
+	expect(await seen(false)).toBe(true);
+	expect(await seen(true)).toBe(false);
+
+	const check = await beginVerification(db, user, mock, { origin: ORIGIN, now: t0 });
+	if (!check.ok) throw new Error(check.reason);
+	const url = callback(check.attemptId, user.id);
+	expect(await complete(check.attemptId, user, url)).toEqual({ status: 'passed' });
+	expect(await seen(true)).toBe(true);
+
+	await confirmAdult(db, user.id);
+	expect(await seen(true)).toBe(true);
 });
 
 it('only the age-check service ever sets users.av_*', () => {

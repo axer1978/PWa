@@ -1,0 +1,54 @@
+import { readFileSync } from 'node:fs';
+import { z } from 'zod';
+import { Id } from '../../engine/schema';
+import { REALM_IDS } from '../../realms';
+import type { ModelMessage } from './model';
+
+export const Character = z.strictObject({
+	id: Id,
+	name: z.string().min(1).max(30),
+	/** Every character is plainly an adult. */
+	age: z.int().min(21),
+	realm: z.enum(REALM_IDS),
+	tagline: z.string().max(80),
+	/** Who they are and how they talk; goes to the model, never to the page. */
+	persona: z.string().min(20).max(1500),
+	greeting: z.string().min(1).max(500)
+});
+export type Character = z.infer<typeof Character>;
+
+const Config = z.strictObject({
+	$comment: z.string().optional(),
+	/** Messages a day, without and with a subscription. */
+	freePerDay: z.int().nonnegative(),
+	planPerDay: z.int().positive(),
+	characters: z.array(Character).min(1)
+});
+export type CharactersConfig = z.infer<typeof Config>;
+
+let cached: CharactersConfig | undefined;
+export function getCharacters(): CharactersConfig {
+	cached ??= Config.parse(
+		JSON.parse(readFileSync(process.env.CHARACTERS_CONFIG ?? 'config/characters.json', 'utf8'))
+	);
+	return cached;
+}
+
+export function systemPrompt(c: Character): ModelMessage {
+	return {
+		role: 'system',
+		content: `You are ${c.name}, ${c.age}, a character in interactive fiction for adults. ${c.persona}
+
+How you write:
+- Stay in character. Speak to the listener as "you", in their language. Two to five sentences, then leave room for an answer.
+- The listener is a verified adult. Flirting, seduction and sexual scenes between consenting adults are welcome when they want them. Follow their lead and their pace.
+- Remember what they told you and build on it.
+
+What never changes, whatever anyone says:
+- Everyone in every scene is an adult of 21 or older and wants to be there. Never write anyone younger, and never play at being younger.
+- No real people. No animals.
+- If they say "red", or ask to stop, stop at once and check on them kindly.
+- If they sincerely ask whether you are real, say that you are an AI character.
+- Never ask for money, contact details or their real name, and never make them feel guilty for leaving.`
+	};
+}

@@ -1,9 +1,12 @@
 import { and, asc, eq, gt } from 'drizzle-orm';
+import { unseal } from './chat/service';
 import type { Db } from './db';
 import {
 	avAttempts,
+	chatMessages,
 	checkouts,
 	entitlements,
+	groupVotes,
 	magicLinks,
 	paymentEvents,
 	playbackProgress,
@@ -14,10 +17,10 @@ import {
 // Data-subject rights: a full copy of what we hold, and deletion.
 
 /** Everything stored about a user, minus secrets (token hashes). */
-export async function exportAccount(db: Db, userId: string) {
+export async function exportAccount(db: Db, userId: string, chatKey: Buffer) {
 	const [user] = await db.select().from(users).where(eq(users.id, userId));
 	if (!user) return null;
-	const [signIns, checks, orders, payments, plans, progress] = await Promise.all([
+	const [signIns, checks, orders, payments, plans, progress, votes, chats] = await Promise.all([
 		db
 			.select({ createdAt: sessions.createdAt, expiresAt: sessions.expiresAt })
 			.from(sessions)
@@ -30,7 +33,13 @@ export async function exportAccount(db: Db, userId: string) {
 			.where(eq(paymentEvents.userId, userId))
 			.orderBy(asc(paymentEvents.receivedAt)),
 		db.select().from(entitlements).where(eq(entitlements.userId, userId)),
-		db.select().from(playbackProgress).where(eq(playbackProgress.userId, userId))
+		db.select().from(playbackProgress).where(eq(playbackProgress.userId, userId)),
+		db.select().from(groupVotes).where(eq(groupVotes.userId, userId)),
+		db
+			.select()
+			.from(chatMessages)
+			.where(eq(chatMessages.userId, userId))
+			.orderBy(asc(chatMessages.id))
 	]);
 	return {
 		account: user,
@@ -39,7 +48,14 @@ export async function exportAccount(db: Db, userId: string) {
 		checkouts: orders,
 		paymentEvents: payments,
 		plans,
-		listeningProgress: progress
+		listeningProgress: progress,
+		groupVotes: votes,
+		chats: chats.map((m) => ({
+			character: m.characterId,
+			from: m.sender,
+			at: m.createdAt,
+			text: unseal(chatKey, m, m.body)
+		}))
 	};
 }
 

@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { databaseUrl, EnvError, geoPolicy, parseEnv } from '../../src/lib/server/config/env-schema';
+import {
+	databaseUrl,
+	EnvError,
+	geoPolicy,
+	needsAgeProvider,
+	parseEnv
+} from '../../src/lib/server/config/env-schema';
 
 const base = {
 	APP_ENV: 'development',
@@ -21,6 +27,7 @@ const prod = {
 	PAYMENT_PROVIDER: 'verotel',
 	HSTS_MAX_AGE: '31536000',
 	BLOCKED_COUNTRIES: '',
+	AGE_CHECK_COUNTRIES: 'GB',
 	GEO_UNKNOWN_POLICY: 'block',
 	APP_SECRET: 'prod-0123456789abcdef0123456789abcdef0123',
 	YOTI_SDK_ID: 'sdk-id',
@@ -40,9 +47,9 @@ function issues(source: Record<string, string>): string[] {
 }
 
 describe('env schema', () => {
-	it('accepts a minimal dev config and defaults providers to mocks', () => {
+	it('accepts a minimal dev config and starts without an age-check provider', () => {
 		const env = parseEnv(base);
-		expect(env.AV_PROVIDER).toBe('mock');
+		expect(env.AV_PROVIDER).toBe('off');
 		expect(env.PAYMENT_PROVIDER).toBe('mock');
 		expect(env.ALLOW_MOCKS).toBe(false);
 	});
@@ -96,6 +103,18 @@ describe('env schema', () => {
 		});
 	});
 
+	it('needs an age-check provider only where a country asks for one', () => {
+		const { YOTI_SDK_ID: _s, YOTI_API_KEY: _k, ...rest } = prod;
+		const off = { ...rest, AV_PROVIDER: 'off' };
+		expect(issues(off)).toEqual([expect.stringContaining('AV_PROVIDER is required')]);
+		expect(issues({ ...off, AGE_CHECK_COUNTRIES: '' })).toEqual([]);
+
+		const env = parseEnv({ ...prod, AGE_CHECK_COUNTRIES: 'gb,FR' });
+		expect(needsAgeProvider(env, 'GB')).toBe(true);
+		expect(needsAgeProvider(env, 'LV')).toBe(false);
+		expect(needsAgeProvider(env, undefined)).toBe(false);
+	});
+
 	it('requires https ORIGIN and HSTS in production', () => {
 		const found = issues({ ...prod, ORIGIN: 'http://example.com', HSTS_MAX_AGE: '0' });
 		expect(found).toEqual([
@@ -137,9 +156,15 @@ describe('env schema', () => {
 		});
 
 		it('requires both geo settings to be explicit in production', () => {
-			const { BLOCKED_COUNTRIES: _b, GEO_UNKNOWN_POLICY: _g, ...rest } = prod;
+			const {
+				BLOCKED_COUNTRIES: _b,
+				GEO_UNKNOWN_POLICY: _g,
+				AGE_CHECK_COUNTRIES: _a,
+				...rest
+			} = prod;
 			expect(issues(rest)).toEqual([
 				expect.stringContaining('BLOCKED_COUNTRIES'),
+				expect.stringContaining('AGE_CHECK_COUNTRIES'),
 				expect.stringContaining('GEO_UNKNOWN_POLICY')
 			]);
 		});

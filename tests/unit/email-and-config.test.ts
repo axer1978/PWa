@@ -124,7 +124,7 @@ describe('plans config', () => {
 
 	it('the shipped config is valid and its packs reference real sessions', () => {
 		const cfg = loadPlans(join(ROOT, 'config/plans.json'));
-		expect(cfg.plans.map((p) => p.id)).toEqual(['monthly', 'yearly', 'starter-pack']);
+		expect(cfg.plans.map((p) => p.id)).toEqual(['group-pass', 'monthly', 'yearly', 'starter-pack']);
 		const sessionIds = readdirSync(join(ROOT, 'sessions'))
 			.filter((f) => f.endsWith('.json') && !f.endsWith('.schema.json'))
 			.map((f) => f.replace(/\.json$/, ''));

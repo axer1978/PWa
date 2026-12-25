@@ -2,11 +2,15 @@ import { fail, redirect } from '@sveltejs/kit';
 import { safeNext } from '$lib/server/access';
 import { getAvProvider } from '$lib/server/av';
 import { afterVerified, retryCallbackPath } from '$lib/server/av/redirects';
-import { ATTEMPTS_PER_HOUR, beginVerification } from '$lib/server/av/service';
+import { ATTEMPTS_PER_HOUR, beginVerification, confirmAdult } from '$lib/server/av/service';
+import { needsAgeProvider } from '$lib/server/config/env-schema';
 import { getDb } from '$lib/server/db';
 import { getEnv } from '$lib/server/env';
 import type { Actions, PageServerLoad } from './$types';
 
+// Most visitors just confirm that they're adults. Only those in AGE_CHECK_COUNTRIES
+// go to the outside provider.
+//
 // Signed in, not yet age-verified (the gate sends everyone else elsewhere or
 // lets verified users through, and they're bounced on to where they were going).
 // `next` travels through the provider's hosted page and back via the callback URL.
@@ -27,6 +31,7 @@ export const load: PageServerLoad = ({ locals, url, setHeaders }) => {
 	return {
 		next,
 		result,
+		provider: needsAgeProvider(env, locals.country),
 		// "Check again" re-runs the callback, which re-checks that the attempt is this user's.
 		retryUrl:
 			result === 'pending'
@@ -45,6 +50,10 @@ export const actions: Actions = {
 		if (user.avVerified) redirect(303, afterVerified(next));
 
 		const env = getEnv();
+		if (!needsAgeProvider(env, locals.country)) {
+			await confirmAdult(getDb(), user.id);
+			redirect(303, afterVerified(next));
+		}
 		const started = await beginVerification(getDb(), user, getAvProvider(env), {
 			origin: env.ORIGIN,
 			next

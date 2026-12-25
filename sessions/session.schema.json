@@ -23,6 +23,27 @@
 			"type": "string",
 			"maxLength": 280
 		},
+		"realm": {
+			"default": "court",
+			"type": "string",
+			"enum": [
+				"court",
+				"wood",
+				"crypt",
+				"hall",
+				"chapel",
+				"garden"
+			]
+		},
+		"tags": {
+			"maxItems": 6,
+			"type": "array",
+			"items": {
+				"type": "string",
+				"minLength": 1,
+				"maxLength": 24
+			}
+		},
 		"access": {
 			"type": "string",
 			"enum": [

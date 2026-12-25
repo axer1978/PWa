@@ -30,6 +30,13 @@ async function check(res: Response): Promise<Response> {
 	throw new PlayApiError(res.status, body?.error ?? 'unknown');
 }
 
+export async function downloadClip(url: string, doFetch: typeof fetch = fetch) {
+	const res = await doFetch(url);
+	// A plain error, not PlayApiError: an expired link means "get a new one".
+	if (!res.ok) throw new Error(`clip download failed (${res.status})`);
+	return res.arrayBuffer();
+}
+
 export function createPlayApi(sessionId: string, doFetch: typeof fetch = fetch): PlayApi {
 	const base = `/api/play/${encodeURIComponent(sessionId)}`;
 	return {
@@ -37,12 +44,7 @@ export function createPlayApi(sessionId: string, doFetch: typeof fetch = fetch):
 			const res = await check(await doFetch(`${base}/clips?node=${encodeURIComponent(nodeId)}`));
 			return (await res.json()) as ClipUrlsResponse;
 		},
-		async download(url) {
-			const res = await doFetch(url);
-			// A plain error, not PlayApiError: an expired link means "get a new one".
-			if (!res.ok) throw new Error(`clip download failed (${res.status})`);
-			return res.arrayBuffer();
-		},
+		download: (url) => downloadClip(url, doFetch),
 		async saveProgress({ nodeId, state, done }) {
 			await check(
 				await doFetch(`${base}/progress`, {

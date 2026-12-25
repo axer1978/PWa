@@ -2,27 +2,67 @@
 	"$schema": "./session.schema.json",
 	"id": "demo-pack",
 	"version": 1,
-	"title": "Demo session 3",
-	"summary": "Placeholder session with test tones. Unlocked by a subscription or the starter pack.",
+	"title": "The Last Candle",
+	"summary": "Stay until it burns down, or go before it does. (Demo: test tones.)",
+	"realm": "crypt",
+	"tags": ["Long form", "Fast pace"],
 	"access": "paid",
 	"start": "intro",
 	"state": {},
 	"nodes": [
-		{ "id": "intro", "type": "play", "clipId": "demo-pack-intro", "next": "hold" },
-		{ "id": "hold", "type": "loop", "clipId": "demo-pack-hold", "next": "pick" },
+		{
+			"id": "intro",
+			"type": "play",
+			"clipId": "demo-pack-intro",
+			"next": "hold"
+		},
+		{
+			"id": "hold",
+			"type": "loop",
+			"clipId": "demo-pack-hold",
+			"next": "pick"
+		},
 		{
 			"id": "pick",
 			"type": "choice",
 			"clipId": "demo-pack-pick",
 			"options": [
-				{ "label": "Path A", "target": "a" },
-				{ "label": "Path B", "target": "b" },
-				{ "label": "Path C", "target": "c" }
+				{
+					"label": "Light another",
+					"target": "a"
+				},
+				{
+					"label": "Let it burn",
+					"target": "b"
+				},
+				{
+					"label": "Blow it out",
+					"target": "c"
+				}
 			]
 		},
-		{ "id": "a", "type": "play", "clipId": "demo-pack-a", "next": "outro" },
-		{ "id": "b", "type": "play", "clipId": "demo-pack-b", "next": "outro" },
-		{ "id": "c", "type": "play", "clipId": "demo-pack-c", "next": "outro" },
-		{ "id": "outro", "type": "end", "clipId": "demo-pack-outro" }
+		{
+			"id": "a",
+			"type": "play",
+			"clipId": "demo-pack-a",
+			"next": "outro"
+		},
+		{
+			"id": "b",
+			"type": "play",
+			"clipId": "demo-pack-b",
+			"next": "outro"
+		},
+		{
+			"id": "c",
+			"type": "play",
+			"clipId": "demo-pack-c",
+			"next": "outro"
+		},
+		{
+			"id": "outro",
+			"type": "end",
+			"clipId": "demo-pack-outro"
+		}
 	]
 }

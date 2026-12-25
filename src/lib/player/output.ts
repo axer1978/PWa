@@ -4,6 +4,8 @@
 
 export interface PlayOptions {
 	loop: boolean;
+	/** Start this far into the clip (a loop wraps round). */
+	offsetMs?: number;
 	/** Called once if the clip plays to its end; never after another clip replaced it. */
 	onEnded: () => void;
 }
@@ -22,6 +24,8 @@ export interface AudioOutput {
 	now(): number;
 	pause(): Promise<void>;
 	resume(): Promise<void>;
+	/** How loud it is right now, 0 to 1, for the picture. Missing when the output can't tell. */
+	level?(): number;
 	/** Told when the system stops or restarts playback (a phone call, a headset button). */
 	onInterrupt(listener: (playing: boolean) => void): void;
 	/** Frees every prepared clip not listed. */

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REALM_IDS } from '../realms';
 
 // Session graph schema. Shared by the server, the player and the validator, so
 // this module must stay free of Node APIs.
@@ -149,6 +150,10 @@ export const Session = z.strictObject({
 	version: z.int().min(1),
 	title: z.string().min(1).max(80),
 	summary: z.string().max(280).optional(),
+	/** The setting it belongs to, which decides its picture. */
+	realm: z.enum(REALM_IDS).default('court'),
+	/** Shown on the room's page and used as filters. Content, so never shown before the age gate. */
+	tags: z.array(z.string().min(1).max(24)).max(6).optional(),
 	/** `paid` sessions are unlocked by a subscription, or by a pack that lists them (config/plans.json). */
 	access: z.enum(['free', 'paid']),
 	start: Id,

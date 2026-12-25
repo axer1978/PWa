@@ -3,27 +3,29 @@
 :root {
 	color-scheme: dark;
 
-	/* Colour: one dominant + one accent; the rest are tints/shades of those two. */
-	--color-dominant: #0b0b0d;
-	--color-accent: #e8b04b;
+	/* Colour: one dominant + one accent, their tints and shades, and candle gold. */
+	--color-dominant: #0d080c;
+	--color-accent: #ee5577;
 
-	--color-surface: #141418;
-	--color-surface-raised: #1c1c21;
-	--color-fg: #ededf0;
-	--color-fg-muted: #a3a3ad;
-	--color-fg-subtle: #8a8a94;
-	--color-border-strong: #6e6e78;
-	--color-border: #2e2e35;
-	--color-accent-hover: #f0c46e;
-	--color-accent-pressed: #c99536;
-	--color-on-accent: #0b0b0d;
+	--color-surface: #160f15;
+	--color-surface-raised: #20161e;
+	--color-fg: #f5edf0;
+	--color-fg-muted: #b8a6af;
+	--color-fg-subtle: #9c8a94;
+	--color-border-strong: #7d6a75;
+	--color-border: #35262f;
+	--color-accent-hover: #f98aa2;
+	--color-accent-pressed: #de4a6b;
+	--color-on-accent: #0d080c;
+	/* Candle gold: hidden endings and nothing else. */
+	--color-gold: #dcb56c;
 
 	--dim-bg: #000000;
 	--dim-fg: #8c8c94;
-	--dim-accent: #a8803a;
+	--dim-accent: #b8566f;
 
 	/* Typography: two families. */
-	--font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+	--font-display: 'Grenze Gotisch Variable', 'Iowan Old Style', Georgia, serif;
 	--font-ui:
 		'Instrument Sans Variable', 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -42,6 +44,7 @@
 	--text-3xl: 4rem; /* 64 */
 	--lh-3xl: 4rem;
 
+	--weight-display: 500;
 	--weight-body: 450;
 	--weight-strong: 600;
 	--tracking-label: 0.12em;

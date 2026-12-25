@@ -1,4 +1,5 @@
-<!-- The player: full screen, controls in the thumb zone (DESIGN.md, Layout). -->
+<!-- A room: the screen with the sound's picture, and a side panel that logs what
+     happens and holds the controls. On phones the panel sits under the screen. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
@@ -13,18 +14,79 @@
 	import ChoiceButton from './ChoiceButton.svelte';
 	import Leader from './Leader.svelte';
 	import Notice from './Notice.svelte';
+	import RoomCards from './RoomCards.svelte';
+	import RoomScene from './RoomScene.svelte';
+	import type { RoomCard } from '$lib/rooms';
 
 	interface Props {
 		play: PlayPageSession;
 		progress: ProgressDto | null;
+		/** Endings this listener reached before (end node ids). */
+		endings: string[];
+		/** Other rooms to try next. */
+		more: RoomCard[];
 	}
 
-	let { play, progress }: Props = $props();
+	let { play, progress, endings, more }: Props = $props();
 
 	let controller: PlayerController | null = null;
 	let view = $state.raw<PlayerView | null>(null);
 	let remaining = $state<number | null>(null);
 	let dim = $state(false);
+	// svelte-ignore state_referenced_locally
+	let found = $state(endings);
+	let screen: HTMLElement;
+	let logBox: HTMLElement;
+
+	interface Line {
+		id: number;
+		who: 'Room' | 'You';
+		text: string;
+	}
+	let log = $state<Line[]>([]);
+	/** The node the listener last acted on, to tell a choice from a timeout. */
+	let acted: string | null = null;
+	let lastNode: { id: string; type: string } | null = null;
+
+	const PROMPT = {
+		play: null,
+		choice: 'Pick a path.',
+		timer: "Tap when you're ready, or wait.",
+		loop: 'This part repeats until you move on.',
+		end: 'The last part is playing.'
+	} as const;
+
+	function say(who: Line['who'], text: string) {
+		log = [...log.slice(-40), { id: (log.at(-1)?.id ?? 0) + 1, who, text }];
+	}
+
+	/** Adds a line whenever a new part starts. */
+	function narrate(v: PlayerView) {
+		if (v.status === 'done') {
+			lastNode = null;
+			if (!found.includes(v.node.id)) found = [...found, v.node.id];
+			return say('Room', "That's the end. Thanks for listening.");
+		}
+		if (v.status !== 'playing' || v.node.id === lastNode?.id) return;
+		if (lastNode && acted !== lastNode.id) {
+			if (lastNode.type === 'choice') say('Room', 'Time ran out, so the room moved on.');
+			if (lastNode.type === 'timer') say('Room', 'You waited.');
+		}
+		acted = null;
+		lastNode = v.node;
+		const prompt = PROMPT[v.node.type];
+		if (prompt) say('Room', prompt);
+	}
+
+	function act(text: string, action: Parameters<PlayerController['dispatch']>[0]) {
+		acted = node.id;
+		say('You', text);
+		controller?.dispatch(action);
+	}
+
+	$effect(() => {
+		if (log.length) logBox.scrollTop = logBox.scrollHeight;
+	});
 
 	// The page passes a new session through {#key}, so the first values are the only ones.
 	// svelte-ignore state_referenced_locally
@@ -33,6 +95,8 @@
 	let status = $derived(view?.status ?? 'idle');
 	let node = $derived(view?.node ?? play.session.nodes.find((n) => n.id === play.session.start)!);
 	let active = $derived(status === 'playing' || status === 'paused');
+	let allEndings = $derived(play.session.nodes.filter((n) => n.type === 'end').length);
+	let hidden = $derived(allEndings - found.length);
 	let counting = $derived(active && view?.timeoutMs !== null && remaining !== null);
 
 	const MESSAGE = {
@@ -55,6 +119,7 @@
 				onChange: (v) => {
 					view = v;
 					remaining = c.remainingMs();
+					narrate(v);
 					updateMediaSession(v);
 				},
 				// Reload: the server then shows sign-in, the age check or the paywall.
@@ -82,6 +147,24 @@
 			}
 		};
 	});
+
+	// The picture breathes with the sound; it holds still with reduced motion.
+	$effect(() => {
+		if (status !== 'playing' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		let shown = 0;
+		let frame = requestAnimationFrame(function tick() {
+			shown += ((controller?.level() ?? 0) - shown) * 0.2;
+			screen.style.setProperty('--level', shown.toFixed(3));
+			frame = requestAnimationFrame(tick);
+		});
+		return () => {
+			cancelAnimationFrame(frame);
+			screen.style.setProperty('--level', '0');
+		};
+	});
+
+	/** Uneven bars look like a meter, not a loading animation. */
+	const BARS = Array.from({ length: 32 }, (_, i) => 0.35 + 0.65 * Math.abs(Math.sin(i * 2.4)));
 
 	function updateMediaSession(v: PlayerView) {
 		if (!('mediaSession' in navigator)) return;
@@ -114,109 +197,163 @@
 	data-node-type={node.type}
 >
 	<header>
-		<a class="back" href={resolve('/library')}>Library</a>
-	</header>
-
-	<section class="stage">
-		<h1>{play.title}</h1>
-		<p class="status" role="status">{MESSAGE[status]}</p>
-		{#if status === 'loading'}
-			<Leader />
-		{:else if counting && node.type === 'choice'}
-			<Leader remainingMs={remaining!} totalMs={view!.timeoutMs!} />
-		{/if}
-	</section>
-
-	<section class="controls" aria-label="Controls">
-		{#if status === 'idle'}
-			{#if play.summary}<p class="summary">{play.summary}</p>{/if}
-			<Button full disabled={!view} onclick={() => void controller?.begin()}>
-				{resumable ? 'Continue' : 'Begin'}
-			</Button>
-			{#if resumable}
-				<Button
-					full
-					variant="secondary"
-					disabled={!view}
-					onclick={() => void controller?.begin({ restart: true })}
-				>
-					Play from the top
-				</Button>
-			{/if}
-		{:else if status === 'error'}
-			<Notice tone="error" title="The sound couldn't be loaded">
-				<p>Check your connection, then try again. Your place is kept.</p>
-			</Notice>
-			<Button full onclick={() => void controller?.retry()}>Try again</Button>
-		{:else if status === 'done'}
-			<Button full onclick={() => void controller?.begin({ restart: true })}>Play again</Button>
-			<Button full variant="secondary" href="/library">Back to your library</Button>
-		{:else if active && node.type === 'choice'}
-			{#each node.options as option, i (i)}
-				<ChoiceButton
-					index={i}
-					label={option.label}
-					disabled={status !== 'playing'}
-					onclick={() => controller?.dispatch({ type: 'choose', option: i })}
-				/>
-			{/each}
-		{:else if active && node.type === 'timer' && remaining !== null}
-			<button
-				type="button"
-				class="timer"
-				aria-label="Tap to move on"
-				disabled={status !== 'playing'}
-				onclick={() => controller?.dispatch({ type: 'tap' })}
+		<a class="back" href={resolve('/library')}>
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg
 			>
-				<Leader size="timer" decorative remainingMs={remaining} totalMs={node.timeoutMs} />
-			</button>
-			<p class="hint">Tap when you're ready, or wait.</p>
-		{:else if active && node.type === 'loop'}
-			<Button
-				full
-				disabled={status !== 'playing'}
-				onclick={() => controller?.dispatch({ type: 'tap' })}
-			>
-				Move on
-			</Button>
-			<p class="hint">This part repeats until you do.</p>
-		{/if}
-	</section>
-
-	<footer>
-		{#if active}
-			<Button variant="secondary" onclick={() => void controller?.togglePause()}>
-				{status === 'paused' ? 'Resume' : 'Pause'}
-			</Button>
-		{/if}
+			All rooms
+		</a>
 		<button type="button" class="toggle" aria-pressed={dim} onclick={() => (dim = !dim)}>
 			Dim screen
 		</button>
-	</footer>
+	</header>
+
+	<div class="room">
+		<section class="stage" aria-label="Screen">
+			<div class="screen" bind:this={screen}>
+				<RoomScene realm={play.session.realm} seed={play.id} />
+				<p class="status" class:on={status === 'playing'} role="status">{MESSAGE[status]}</p>
+				{#if status === 'loading'}
+					<span class="center"><Leader /></span>
+				{:else if counting && node.type === 'choice'}
+					<span class="corner"><Leader remainingMs={remaining!} totalMs={view!.timeoutMs!} /></span>
+				{/if}
+				<div class="bars" aria-hidden="true">
+					{#each BARS as weight, i (i)}<span style:--weight={weight}></span>{/each}
+				</div>
+			</div>
+			<div class="about">
+				<h1>{play.title}</h1>
+				{#if play.session.tags?.length}<p class="tags">{play.session.tags.join(' · ')}</p>{/if}
+				{#if play.summary}<p class="summary">{play.summary}</p>{/if}
+			</div>
+		</section>
+
+		<section class="panel" aria-label="Room">
+			<!-- Focusable, because it scrolls. -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="log" role="log" aria-label="What happened" tabindex="0" bind:this={logBox}>
+				<p class="line"><b>Room</b> Put your headphones on. Your choices show up here.</p>
+				{#each log as line (line.id)}
+					<p class="line" class:you={line.who === 'You'}><b>{line.who}</b> {line.text}</p>
+				{/each}
+			</div>
+
+			<div class="controls">
+				{#if status === 'idle'}
+					<Button full disabled={!view} onclick={() => void controller?.begin()}>
+						{resumable ? 'Continue' : 'Begin'}
+					</Button>
+					{#if resumable}
+						<Button
+							full
+							variant="secondary"
+							disabled={!view}
+							onclick={() => void controller?.begin({ restart: true })}
+						>
+							Play from the top
+						</Button>
+					{/if}
+				{:else if status === 'error'}
+					<Notice tone="error" title="The sound couldn't be loaded">
+						<p>Check your connection, then try again. Your place is kept.</p>
+					</Notice>
+					<Button full onclick={() => void controller?.retry()}>Try again</Button>
+				{:else if status === 'done'}
+					{#if allEndings > 1}
+						<div class="ending">
+							<p class="found">{found.length} of {allEndings} endings found</p>
+							<p>
+								{hidden === 0
+									? "You've seen every way out of this room."
+									: hidden === 1
+										? 'One is still hidden. Choose differently to find it.'
+										: `${hidden} are still hidden. Choose differently to find them.`}
+							</p>
+						</div>
+					{/if}
+					<Button full onclick={() => void controller?.begin({ restart: true })}>
+						{hidden > 0 ? 'Go back in' : 'Play again'}
+					</Button>
+					<Button full variant="secondary" href="/library">Back to all rooms</Button>
+				{:else if active && node.type === 'choice'}
+					{#each node.options as option, i (i)}
+						<ChoiceButton
+							index={i}
+							label={option.label}
+							disabled={status !== 'playing'}
+							onclick={() => act(option.label, { type: 'choose', option: i })}
+						/>
+					{/each}
+				{:else if active && node.type === 'timer' && remaining !== null}
+					<button
+						type="button"
+						class="timer"
+						aria-label="Tap to move on"
+						disabled={status !== 'playing'}
+						onclick={() => act('Ready', { type: 'tap' })}
+					>
+						<Leader size="timer" decorative remainingMs={remaining} totalMs={node.timeoutMs} />
+					</button>
+				{:else if active && node.type === 'loop'}
+					<Button
+						full
+						disabled={status !== 'playing'}
+						onclick={() => act('Move on', { type: 'tap' })}
+					>
+						Move on
+					</Button>
+				{/if}
+				{#if active}
+					<Button full variant="secondary" onclick={() => void controller?.togglePause()}>
+						{status === 'paused' ? 'Resume' : 'Pause'}
+					</Button>
+				{/if}
+			</div>
+		</section>
+	</div>
+
+	{#if more.length && !dim}
+		<section class="more" aria-labelledby="more">
+			<h2 id="more">More rooms</h2>
+			<RoomCards rooms={more} />
+		</section>
+	{/if}
 </main>
 
 <style>
 	.player {
 		display: grid;
-		grid-template-rows: auto 1fr auto auto;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
-		inline-size: 100%;
-		max-inline-size: calc(var(--content-max) + 2 * var(--gutter));
-		min-block-size: 100dvh;
+		max-inline-size: 1680px;
 		margin-inline: auto;
-		padding: max(var(--space-1), env(safe-area-inset-top)) var(--gutter)
-			max(var(--space-2), env(safe-area-inset-bottom));
+		padding: max(0px, env(safe-area-inset-top)) var(--gutter)
+			max(var(--space-4), env(safe-area-inset-bottom));
+	}
+
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
 	}
 
 	.back,
 	.toggle {
 		display: inline-flex;
 		align-items: center;
+		gap: var(--space-1);
 		min-block-size: var(--tap-min);
 		color: var(--color-fg-muted);
 		font: inherit;
 		font-weight: var(--weight-strong);
 		text-decoration: none;
+	}
+
+	.back svg {
+		inline-size: var(--space-3);
+		fill: none;
+		stroke: currentcolor;
+		stroke-width: 2;
 	}
 
 	.toggle {
@@ -232,33 +369,168 @@
 		color: var(--color-fg);
 	}
 
+	/* Phone: one screenful, with the controls at the bottom, near the thumb. */
+	.room {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+		gap: var(--space-2);
+		min-block-size: calc(100dvh - var(--tap-min) - var(--space-3));
+	}
+
 	.stage {
 		display: grid;
-		align-content: center;
-		justify-items: center;
+		align-content: start;
 		gap: var(--space-2);
-		text-align: center;
+	}
+
+	.screen {
+		position: relative;
+		overflow: hidden;
+		aspect-ratio: 16 / 9;
+		margin-inline: calc(-1 * var(--gutter));
+		background: var(--color-surface);
 	}
 
 	.status {
-		min-block-size: var(--lh-sm);
+		position: absolute;
+		inset-block-start: var(--space-2);
+		inset-inline-start: var(--space-2);
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		padding-inline: var(--space-1);
+		border-radius: var(--radius);
+		background: var(--color-dominant);
+		color: var(--color-fg);
+		font-size: var(--text-sm);
+		line-height: var(--lh-sm);
+		font-weight: var(--weight-strong);
+	}
+
+	.status:empty {
+		visibility: hidden;
+	}
+
+	.status.on::before {
+		content: '';
+		inline-size: var(--space-1);
+		block-size: var(--space-1);
+		border-radius: 50%;
+		background: var(--color-accent);
+	}
+
+	.center,
+	.corner {
+		position: absolute;
+		display: grid;
+		padding: var(--space-1);
+		border-radius: 50%;
+		background: var(--color-dominant);
+	}
+
+	.center {
+		inset: 0;
+		place-self: center;
+		margin: auto;
+		inline-size: max-content;
+		block-size: max-content;
+	}
+
+	.corner {
+		inset-block-start: var(--space-2);
+		inset-inline-end: var(--space-2);
+	}
+
+	.bars {
+		position: absolute;
+		inset-inline: var(--space-2);
+		inset-block-end: var(--space-2);
+		display: flex;
+		align-items: end;
+		gap: 3px;
+		block-size: 28%;
+	}
+
+	.bars span {
+		flex: 1;
+		block-size: 100%;
+		background: var(--color-fg);
+		opacity: 0.75;
+		transform: scaleY(calc(0.03 + var(--level, 0) * var(--weight)));
+		transform-origin: bottom;
+	}
+
+	.about {
+		display: grid;
+	}
+
+	h1 {
+		font-size: var(--text-xl);
+		line-height: var(--lh-xl);
+	}
+
+	.ending {
+		padding: var(--space-2);
+		border: 1px solid var(--color-gold);
+		border-radius: var(--radius);
 		color: var(--color-fg-muted);
 		font-size: var(--text-sm);
 		line-height: var(--lh-sm);
 	}
 
+	.found {
+		color: var(--color-gold);
+		font-family: var(--font-display);
+		font-size: var(--text-lg);
+		line-height: var(--lh-lg);
+	}
+
+	.tags,
+	.summary {
+		color: var(--color-fg-muted);
+		font-size: var(--text-sm);
+		line-height: var(--lh-sm);
+	}
+
+	.summary {
+		display: none;
+	}
+
+	.panel {
+		display: grid;
+		grid-template-rows: minmax(var(--space-10), 1fr) auto;
+		gap: var(--space-2);
+		min-block-size: 0;
+	}
+
+	.log {
+		overflow-y: auto;
+		max-block-size: 88px;
+		overscroll-behavior: contain;
+	}
+
+	.line {
+		padding-block: 2px;
+		font-size: var(--text-sm);
+		line-height: var(--lh-sm);
+		color: var(--color-fg-muted);
+	}
+
+	.line b {
+		margin-inline-end: 4px;
+		color: var(--color-fg);
+	}
+
+	.line.you,
+	.line.you b {
+		color: var(--color-accent);
+	}
+
 	.controls {
 		display: grid;
 		align-content: end;
-		gap: var(--space-2);
-		min-block-size: 38dvh;
-	}
-
-	.summary,
-	.hint {
-		color: var(--color-fg-muted);
-		text-align: center;
-		justify-self: center;
+		gap: var(--space-1);
 	}
 
 	.timer {
@@ -271,11 +543,49 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	footer {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		min-block-size: var(--space-8);
+	.more {
+		display: grid;
+		gap: var(--space-2);
+		padding-block-start: var(--space-3);
+		border-block-start: 1px solid var(--color-border);
+	}
+
+	@media (min-width: 1000px) {
+		.room {
+			grid-template-columns: minmax(0, 1fr) 376px;
+			grid-template-rows: auto;
+			min-block-size: 0;
+		}
+
+		.screen {
+			max-block-size: calc(100dvh - 176px);
+			inline-size: 100%;
+			margin-inline: 0;
+			border-radius: var(--radius);
+		}
+
+		.summary {
+			display: block;
+		}
+
+		.panel {
+			grid-template-rows: minmax(0, 1fr) auto;
+			max-block-size: calc(100dvh - 88px);
+			min-block-size: 480px;
+			border: 1px solid var(--color-border);
+			border-radius: var(--radius);
+			background: var(--color-surface);
+		}
+
+		.log {
+			max-block-size: none;
+			padding: var(--space-2);
+		}
+
+		.controls {
+			padding: var(--space-2);
+			border-block-start: 1px solid var(--color-border);
+		}
 	}
 
 	/* House lights further down. The colours change here; the page behind follows. */
@@ -285,7 +595,14 @@
 		--color-fg-subtle: var(--dim-fg);
 		--color-accent: var(--dim-accent);
 		--color-accent-hover: var(--dim-accent);
+		--color-gold: var(--dim-fg);
+		--color-surface: var(--dim-bg);
+		--color-dominant: var(--dim-bg);
 		color: var(--color-fg);
+	}
+
+	.dim :global(.scene) {
+		opacity: 0.3;
 	}
 
 	:global(body:has(.player.dim)) {

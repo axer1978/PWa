@@ -102,7 +102,9 @@ A session is a JSON file in `sessions/`, named after its id. Editors pick up
 
 Any edge (`next`, `target`, `defaultTarget`) can be a node id, or a list of
 `{ "when": …, "target": … }` branches whose last entry has no `when`. Options can `set` keys
-declared in the session's `state`.
+declared in the session's `state`. `realm` picks the room's
+picture and shelf (`court`, `wood`, `crypt`, `hall`, `chapel` or `garden`; see `src/lib/realms.ts`),
+and `tags` (up to six) are filters. Every `end` node counts as one ending to find.
 
 `npm run validate:sessions` fails on:
 

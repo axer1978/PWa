@@ -19,7 +19,7 @@ const PUBLIC = [
 ];
 const SIGNED_IN_UNVERIFIED = ['/verify-age', '/account', ...PUBLIC];
 /** Gated pages: an unverified visitor must be bounced before any content loads. */
-const GATED = ['/library', '/play/demo-free', '/play/demo-sub'];
+const GATED = ['/library', '/play/demo-free', '/play/demo-sub', '/group', '/chat', '/chat/lucien'];
 
 async function crawl(page: Page, paths: string[]) {
 	const contentRequests: string[] = [];
@@ -43,10 +43,12 @@ test('there are content strings to check against', () => {
 });
 
 test('signed-out visitors see no content anywhere', async ({ page }) => {
+	test.slow(); // many pages
 	await crawl(page, [...PUBLIC, ...GATED]);
 });
 
 test('signed-in but unverified visitors see no content anywhere', async ({ page }, info) => {
+	test.slow(); // many pages
 	await signIn(page, testEmail(info));
 	await crawl(page, [...SIGNED_IN_UNVERIFIED, ...GATED]);
 });

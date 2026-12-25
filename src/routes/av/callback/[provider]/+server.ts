@@ -12,7 +12,7 @@ import type { RequestHandler } from './$types';
 // decided by the provider (signature or server-to-server), never by the URL.
 export const GET: RequestHandler = async ({ params, url, request, locals }) => {
 	const env = getEnv();
-	if (params.provider !== env.AV_PROVIDER) error(404, 'Not found');
+	if (env.AV_PROVIDER === 'off' || params.provider !== env.AV_PROVIDER) error(404, 'Not found');
 
 	const attemptId = url.searchParams.get('attempt');
 	const { status } = await completeVerification(getDb(), {

@@ -1,0 +1,6 @@
+{
+	"$comment": "Group rooms. A show starts every `everyMinutes` (a longer show is cut off there), going through `sessions` in order. Votes stay open for `voteSeconds`. Run `npm run group:lengths` after changing audio.",
+	"everyMinutes": 2,
+	"voteSeconds": 20,
+	"sessions": ["demo-pack", "demo-sub", "demo-09", "demo-12"]
+}

@@ -1,11 +1,13 @@
 import type { HandleServerError, ServerInit } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
-import { geoPolicy } from '$lib/server/config/env-schema';
+import { geoPolicy, needsAgeProvider } from '$lib/server/config/env-schema';
 import { checkPacks, getPlans } from '$lib/server/config/plans';
 import { getCatalog } from '$lib/server/content/catalog';
+import { getCharacters } from '$lib/server/chat/characters';
 import { cspExtras, type CspExtras } from '$lib/server/csp';
 import { getDb } from '$lib/server/db';
 import { getEnv } from '$lib/server/env';
+import { getGroup } from '$lib/server/group/config';
 import { DEFAULT_GEOIP_PATH, openCountryReader, type CountryReader } from '$lib/server/geo';
 import {
 	createCspHandle,
@@ -25,6 +27,8 @@ let extras: CspExtras = { 'form-action': [], 'media-src': [], 'connect-src': [] 
 export const init: ServerInit = async () => {
 	const env = getEnv();
 	checkPacks(getPlans(), getCatalog().byId);
+	getGroup(getCatalog());
+	if (env.CHAT_PROVIDER !== 'off') getCharacters();
 	extras = cspExtras(env);
 
 	const path = env.GEOIP_DB_PATH ?? DEFAULT_GEOIP_PATH;
@@ -57,7 +61,11 @@ export const handleError: HandleServerError = ({ error, event, status, message }
 
 export const handle = sequence(
 	createGeoHandle({ policy: () => geoPolicy(getEnv()), reader: () => countryReader }),
-	createSessionHandle({ db: getDb, ttlDays: () => getEnv().SESSION_TTL_DAYS }),
+	createSessionHandle({
+		db: getDb,
+		ttlDays: () => getEnv().SESSION_TTL_DAYS,
+		needsProvider: (country) => needsAgeProvider(getEnv(), country)
+	}),
 	gateHandle,
 	pageHandle,
 	createCspHandle(() => extras)

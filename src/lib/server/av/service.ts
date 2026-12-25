@@ -8,13 +8,24 @@ import { AvCallbackError, type AgeVerificationProvider, type AvOutcome } from '.
 // The age-check lifecycle. This module owns av_attempts and is the ONLY code
 // that sets users.av_* (tests/unit/av-invariants.test.ts enforces that), and it
 // does so only from completeVerification, after a provider vouched for the
-// outcome. An attempt is bound to the signed-in user who started it; a callback
+// outcome, or from confirmAdult, where the law accepts the visitor's own word. An attempt is bound to the signed-in user who started it; a callback
 // can only ever complete that user's own attempt.
 
 /** A started check must be finished within this time, or it expires. */
 export const ATTEMPT_TTL_MS = 60 * 60_000;
 /** Checks a user may start per rolling hour (counted in the database). */
 export const ATTEMPTS_PER_HOUR = 10;
+
+/** users.av_provider of people who confirmed their age themselves. */
+export const SELF = 'self';
+
+/** Records that the visitor says they are an adult. Never replaces a provider's check. */
+export async function confirmAdult(db: Db, userId: string, now = new Date()): Promise<void> {
+	await db
+		.update(users)
+		.set({ avVerified: true, avVerifiedAt: now, avProvider: SELF, avProviderRef: SELF })
+		.where(and(eq(users.id, userId), eq(users.avVerified, false)));
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,12 +65,12 @@ export async function beginVerification(
 	const started = await db.transaction(async (tx) => {
 		// Locking the user row serialises concurrent starts, so the hourly limit holds.
 		const [row] = await tx
-			.select({ avVerified: users.avVerified })
+			.select({ avVerified: users.avVerified, avProvider: users.avProvider })
 			.from(users)
 			.where(eq(users.id, user.id))
 			.for('update');
 		if (!row) throw new Error('age check started for a user that does not exist');
-		if (row.avVerified) return 'already_verified' as const;
+		if (row.avVerified && row.avProvider !== SELF) return 'already_verified' as const;
 
 		const recent = await tx.$count(
 			avAttempts,

@@ -180,7 +180,7 @@ export const paymentEvents = pgTable(
 	]
 );
 
-export const ENTITLEMENT_KINDS = ['subscription', 'pack'] as const;
+export const ENTITLEMENT_KINDS = ['subscription', 'pack', 'pass'] as const;
 export type EntitlementKind = (typeof ENTITLEMENT_KINDS)[number];
 export const ENTITLEMENT_STATUSES = ['active', 'cancelled', 'expired', 'revoked'] as const;
 export type EntitlementStatus = (typeof ENTITLEMENT_STATUSES)[number];
@@ -190,6 +190,7 @@ export type EntitlementStatus = (typeof ENTITLEMENT_STATUSES)[number];
  * CLI, which records why). Access rule (src/lib/server/entitlements.ts):
  * - subscription: status active|cancelled and current_period_end > now
  * - pack: status active (no end), for the sessions the plan lists
+ * - pass: status active and current_period_end > now, for group rooms only
  * - revoked (refund/chargeback) and expired: no access
  */
 export const entitlements = pgTable(
@@ -205,7 +206,7 @@ export const entitlements = pgTable(
 		/** The processor's subscription/sale id. */
 		providerRef: text('provider_ref').notNull(),
 		status: text('status').$type<EntitlementStatus>().notNull(),
-		/** End of the paid period (subscriptions); null for packs. */
+		/** End of the paid period (subscriptions, passes); null for packs. */
 		currentPeriodEnd: timestamptz('current_period_end'),
 		/**
 		 * Packs only: the sessions bought, snapshotted at purchase so later edits
@@ -218,7 +219,7 @@ export const entitlements = pgTable(
 	(t) => [
 		uniqueIndex('entitlements_provider_ref_key').on(t.provider, t.providerRef),
 		index('entitlements_user_idx').on(t.userId),
-		check('entitlements_kind_valid', sql`${t.kind} in ('subscription', 'pack')`),
+		check('entitlements_kind_valid', sql`${t.kind} in ('subscription', 'pack', 'pass')`),
 		check(
 			'entitlements_status_valid',
 			sql`${t.status} in ('active', 'cancelled', 'expired', 'revoked')`
@@ -240,11 +241,66 @@ export const playbackProgress = pgTable(
 		nodeId: text('node_id').notNull(),
 		state: jsonb('state').$type<Record<string, string | number | boolean>>().notNull(),
 		done: boolean('done').notNull().default(false),
+		/** Every ending reached so far (end node ids). Starting again keeps them. */
+		endings: jsonb('endings').$type<string[]>().notNull().default([]),
 		updatedAt: timestamptz('updated_at').notNull().defaultNow()
 	},
 	(t) => [primaryKey({ columns: [t.userId, t.sessionId] })]
 );
 
+// ---------------------------------------------------------------------------
+// Group rooms and AI characters
+// ---------------------------------------------------------------------------
+
+/** One vote per person and step of a show. Deleted after a day. */
+export const groupVotes = pgTable(
+	'group_votes',
+	{
+		show: text('show').notNull(),
+		step: integer('step').notNull(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		option: integer('option').notNull(),
+		votedAt: timestamptz('voted_at').notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.show, t.step, t.userId] }),
+		index('group_votes_voted_idx').on(t.votedAt)
+	]
+);
+
+/** Conversations with AI characters. `body` is encrypted (src/lib/server/chat/service.ts). */
+export const chatMessages = pgTable(
+	'chat_messages',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		characterId: text('character_id').notNull(),
+		sender: text('sender').$type<'you' | 'them'>().notNull(),
+		body: text('body').notNull(),
+		createdAt: timestamptz('created_at').notNull().defaultNow()
+	},
+	(t) => [index('chat_messages_talk_idx').on(t.userId, t.characterId, t.id)]
+);
+
+/** Today's message count per person (UTC day). Holds no content. */
+export const chatUsage = pgTable(
+	'chat_usage',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		day: text('day').notNull(),
+		messages: integer('messages').notNull().default(0),
+		refused: integer('refused').notNull().default(0)
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.day] })]
+);
+
+export type ChatMessage = typeof chatMessages.$inferSelect;
 export type AvAttempt = typeof avAttempts.$inferSelect;
 export type Checkout = typeof checkouts.$inferSelect;
 export type PaymentEventRow = typeof paymentEvents.$inferSelect;

@@ -1,0 +1,65 @@
+{
+	"$schema": "./session.schema.json",
+	"id": "demo-08",
+	"version": 1,
+	"title": "The Locked Garden",
+	"summary": "Everything in here was planted by somebody patient. (Demo: test tones.)",
+	"realm": "garden",
+	"tags": ["Soft tones", "Long form", "Slow pace"],
+	"access": "paid",
+	"start": "intro",
+	"state": {},
+	"nodes": [
+		{
+			"id": "intro",
+			"type": "play",
+			"clipId": "demo-sub-intro",
+			"next": "pick"
+		},
+		{
+			"id": "pick",
+			"type": "choice",
+			"clipId": "demo-sub-pick",
+			"options": [
+				{
+					"label": "Reach for it",
+					"target": "a"
+				},
+				{
+					"label": "Wait and listen",
+					"target": "b"
+				}
+			]
+		},
+		{
+			"id": "a",
+			"type": "play",
+			"clipId": "demo-sub-a",
+			"next": "end-a"
+		},
+		{
+			"id": "b",
+			"type": "timer",
+			"clipId": "demo-sub-b",
+			"timeoutMs": 6000,
+			"defaultTarget": "end-b",
+			"next": "b-tapped"
+		},
+		{
+			"id": "b-tapped",
+			"type": "play",
+			"clipId": "demo-sub-b-tapped",
+			"next": "end-b"
+		},
+		{
+			"id": "end-a",
+			"type": "end",
+			"clipId": "demo-sub-end-a"
+		},
+		{
+			"id": "end-b",
+			"type": "end",
+			"clipId": "demo-sub-end-b"
+		}
+	]
+}

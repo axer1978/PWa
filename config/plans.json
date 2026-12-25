@@ -3,12 +3,20 @@
 	"currency": "EUR",
 	"plans": [
 		{
+			"id": "group-pass",
+			"kind": "pass",
+			"name": "Group pass",
+			"priceMinor": 299,
+			"hours": 24,
+			"description": "Every group room for a day. One payment, no renewal."
+		},
+		{
 			"id": "monthly",
 			"kind": "subscription",
 			"name": "Monthly",
 			"priceMinor": 999,
 			"interval": "month",
-			"description": "Every session. Billed monthly."
+			"description": "Every room, group rooms and more chat. Billed monthly."
 		},
 		{
 			"id": "yearly",
@@ -16,7 +24,7 @@
 			"name": "Yearly",
 			"priceMinor": 7999,
 			"interval": "year",
-			"description": "Every session. Billed once a year."
+			"description": "Every room, group rooms and more chat. Billed once a year."
 		},
 		{
 			"id": "starter-pack",

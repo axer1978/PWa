@@ -10,6 +10,7 @@ import { entitlements, type Entitlement } from './db/schema';
 // - subscription: status active or cancelled, and current_period_end > now.
 //   Cancelling keeps access until the paid period ends.
 // - pack: status active; unlocks only the session ids snapshotted at purchase.
+// - pass: status active until current_period_end; group rooms only, never a session alone.
 // - expired / revoked (refund, chargeback): nothing.
 
 export interface PlayableSession {
@@ -39,6 +40,11 @@ export async function liveEntitlements(
 						eq(entitlements.kind, 'pack'),
 						eq(entitlements.status, 'active'),
 						isNull(entitlements.currentPeriodEnd)
+					),
+					and(
+						eq(entitlements.kind, 'pass'),
+						eq(entitlements.status, 'active'),
+						gt(entitlements.currentPeriodEnd, now)
 					)
 				)
 			)
@@ -52,6 +58,11 @@ export function unlocks(live: Entitlement[], session: PlayableSession): boolean 
 		(e) =>
 			e.kind === 'subscription' || (e.kind === 'pack' && (e.sessionIds ?? []).includes(session.id))
 	);
+}
+
+/** Pure: group rooms come with a pass or any subscription. */
+export function opensGroup(live: Entitlement[]): boolean {
+	return live.some((e) => e.kind === 'subscription' || e.kind === 'pass');
 }
 
 export async function canPlay(
@@ -86,6 +97,7 @@ export interface PlanSummary {
 		providerRef: string;
 	} | null;
 	packs: { planId: string; sessionIds: string[] }[];
+	passes: { planId: string; until: Date }[];
 }
 
 /** What the account page shows: the current subscription (if any) and owned packs. */
@@ -110,6 +122,9 @@ export async function planSummary(
 			: null,
 		packs: live
 			.filter((e) => e.kind === 'pack')
-			.map((e) => ({ planId: e.planId, sessionIds: e.sessionIds ?? [] }))
+			.map((e) => ({ planId: e.planId, sessionIds: e.sessionIds ?? [] })),
+		passes: live
+			.filter((e) => e.kind === 'pass')
+			.map((e) => ({ planId: e.planId, until: e.currentPeriodEnd! }))
 	};
 }

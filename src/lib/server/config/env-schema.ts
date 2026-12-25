@@ -38,7 +38,13 @@ export const envSchema = z
 		/** Connections the app may open to Postgres. */
 		DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
 
-		AV_PROVIDER: z.enum(['mock', 'yoti']).default('mock'),
+		/** The outside age-check service, used only for AGE_CHECK_COUNTRIES. */
+		AV_PROVIDER: z.enum(['off', 'mock', 'yoti']).default('off'),
+		/**
+		 * Countries whose law wants more than "I'm 18 or older". Everyone else just
+		 * confirms their age. Required in production (may be empty).
+		 */
+		AGE_CHECK_COUNTRIES: countryList.optional(),
 		PAYMENT_PROVIDER: z.enum(['mock', 'verotel']).default('mock'),
 		STORAGE_DRIVER: z.enum(['local', 'bunny']).default('local'),
 		/** Staging-only escape hatch: permits mock providers outside development/test. */
@@ -111,6 +117,15 @@ export const envSchema = z
 		VEROTEL_SIGNATURE_KEY: z.string().min(1).optional(),
 		VEROTEL_BASE_URL: z.url().default('https://secure.verotel.com'),
 
+		// --- AI characters (optional) ---
+		/** off | mock | api. `api` is any host that speaks the OpenAI chat format. */
+		CHAT_PROVIDER: z.enum(['off', 'mock', 'api']).default('off'),
+		CHAT_BASE_URL: z.url().default('https://api.venice.ai/api/v1'),
+		CHAT_API_KEY: z.string().min(1).optional(),
+		CHAT_MODEL: z.string().min(1).default('deepseek-v4-1-flash-uncensored'),
+		/** Reads every exchange before it is shown. An ordinary model, not an uncensored one. */
+		CHAT_GUARD_MODEL: z.string().min(1).default('qwen3-5-35b-a3b'),
+
 		// --- Analytics (optional; self-hosted Umami, cookieless) ---
 		UMAMI_WEBSITE_ID: z.uuid().optional(),
 		UMAMI_SCRIPT_PATH: z
@@ -141,6 +156,13 @@ export const envSchema = z
 					code: 'custom',
 					path: ['AV_PROVIDER'],
 					message: `Mock age verification is not allowed when APP_ENV=${env.APP_ENV}`
+				});
+			}
+			if (env.CHAT_PROVIDER === 'mock') {
+				ctx.addIssue({
+					code: 'custom',
+					path: ['CHAT_PROVIDER'],
+					message: `Mock chat is not allowed when APP_ENV=${env.APP_ENV}`
 				});
 			}
 			if (env.PAYMENT_PROVIDER === 'mock') {
@@ -187,6 +209,15 @@ export const envSchema = z
 			'PAYMENT_PROVIDER=verotel'
 		);
 
+		if (env.AGE_CHECK_COUNTRIES?.length && env.AV_PROVIDER === 'off') {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['AV_PROVIDER'],
+				message: 'AV_PROVIDER is required when AGE_CHECK_COUNTRIES lists countries'
+			});
+		}
+		need(env.CHAT_PROVIDER === 'api', ['CHAT_API_KEY'], 'CHAT_PROVIDER=api');
+
 		if (env.APP_ENV === 'production') {
 			if (env.APP_SECRET.startsWith('dev-only')) {
 				ctx.addIssue({
@@ -201,6 +232,13 @@ export const envSchema = z
 					code: 'custom',
 					path: ['BLOCKED_COUNTRIES'],
 					message: 'BLOCKED_COUNTRIES must be set explicitly in production (empty means none)'
+				});
+			}
+			if (env.AGE_CHECK_COUNTRIES === undefined) {
+				ctx.addIssue({
+					code: 'custom',
+					path: ['AGE_CHECK_COUNTRIES'],
+					message: 'AGE_CHECK_COUNTRIES must be set explicitly in production (empty means none)'
 				});
 			}
 			if (env.GEO_UNKNOWN_POLICY === undefined) {
@@ -258,6 +296,11 @@ export function geoPolicy(env: Env): GeoPolicy {
 		unknown: env.GEO_UNKNOWN_POLICY ?? 'allow',
 		header: env.GEO_COUNTRY_HEADER.toLowerCase()
 	};
+}
+
+/** Whether visitors from `country` need the outside age check instead of confirming it themselves. */
+export function needsAgeProvider(env: Env, country: string | undefined): boolean {
+	return country !== undefined && (env.AGE_CHECK_COUNTRIES?.includes(country) ?? false);
 }
 
 export function mocksActive(env: Env): boolean {

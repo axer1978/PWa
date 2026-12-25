@@ -15,7 +15,9 @@ const base = {
 
 export const Plan = z.discriminatedUnion('kind', [
 	z.strictObject({ ...base, kind: z.literal('subscription'), interval: z.enum(['month', 'year']) }),
-	z.strictObject({ ...base, kind: z.literal('pack'), sessions: z.array(Id).min(1) })
+	z.strictObject({ ...base, kind: z.literal('pack'), sessions: z.array(Id).min(1) }),
+	/** Group rooms only, for a limited time. */
+	z.strictObject({ ...base, kind: z.literal('pass'), hours: z.int().min(1).max(744) })
 ]);
 
 export const PlansConfig = z

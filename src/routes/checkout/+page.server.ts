@@ -16,7 +16,11 @@ export const load: PageServerLoad = ({ url }) => {
 	const plans = getPlans();
 	const plan = findPlan(plans, url.searchParams.get('plan') ?? '');
 	if (!plan) redirect(303, '/pricing');
-	return { plan: planView(plan, plans.currency), renews: plan.kind === 'subscription' };
+	return {
+		plan: planView(plan, plans.currency),
+		renews: plan.kind === 'subscription',
+		group: plan.kind === 'pass'
+	};
 };
 
 export const actions: Actions = {

@@ -17,6 +17,8 @@ export function mockKey(env: Pick<Env, 'APP_SECRET'>): Buffer {
  */
 export function getAvProvider(env: Env): AgeVerificationProvider {
 	switch (env.AV_PROVIDER) {
+		case 'off':
+			throw new Error('no age-check provider is configured (AV_PROVIDER=off)');
 		case 'mock':
 			return createMockProvider({ key: mockKey(env) });
 		case 'yoti':

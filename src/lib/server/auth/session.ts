@@ -1,4 +1,5 @@
 import { eq, lte } from 'drizzle-orm';
+import { SELF } from '../av/service';
 import type { Db } from '../db';
 import { sessions, users, type User } from '../db/schema';
 import { hashToken, isWellFormedToken, newToken } from './tokens';
@@ -46,7 +47,12 @@ export async function createSession(
 export async function validateSession(
 	db: Db,
 	token: unknown,
-	opts: { ttlDays: number; now?: Date }
+	opts: {
+		ttlDays: number;
+		now?: Date;
+		/** This visitor's country doesn't accept their own word for their age. */
+		needsProvider?: boolean;
+	}
 ): Promise<{ user: SessionUser; expiresAt: Date; renewed: boolean } | null> {
 	if (!isWellFormedToken(token)) return null;
 	const now = opts.now ?? new Date();
@@ -57,7 +63,8 @@ export async function validateSession(
 			expiresAt: sessions.expiresAt,
 			id: users.id,
 			email: users.email,
-			avVerified: users.avVerified
+			avVerified: users.avVerified,
+			avProvider: users.avProvider
 		})
 		.from(sessions)
 		.innerJoin(users, eq(users.id, sessions.userId))
@@ -79,7 +86,11 @@ export async function validateSession(
 	}
 
 	return {
-		user: { id: row.id, email: row.email, avVerified: row.avVerified },
+		user: {
+			id: row.id,
+			email: row.email,
+			avVerified: row.avVerified && !(opts.needsProvider && row.avProvider === SELF)
+		},
 		expiresAt,
 		renewed
 	};

@@ -6,6 +6,11 @@
 	let { data } = $props();
 	// UTC, so the server and the browser render the same day.
 	const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+	const moment = new Intl.DateTimeFormat('en-GB', {
+		dateStyle: 'long',
+		timeStyle: 'short',
+		timeZone: 'UTC'
+	});
 </script>
 
 <PageShell title="Account" signedIn>
@@ -42,6 +47,15 @@
 					<dd>Free. <a href={resolve('/pricing')}>See plans</a></dd>
 				{/if}
 			</div>
+			{#each data.passes as pass, i (i)}
+				<div>
+					<dt class="label">{pass.name}</dt>
+					<dd>
+						Until {moment.format(pass.until)} UTC.
+						<a href={resolve('/group')}>Go to the group room</a>
+					</dd>
+				</div>
+			{/each}
 			{#if data.packs.length}
 				<div>
 					<dt class="label">Packs</dt>

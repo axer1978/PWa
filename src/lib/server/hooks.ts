@@ -72,14 +72,22 @@ export function setSessionCookie(cookies: Cookies, token: string, expiresAt: Dat
 	});
 }
 
-export function createSessionHandle(deps: { db: () => Db; ttlDays: () => number }): Handle {
+export function createSessionHandle(deps: {
+	db: () => Db;
+	ttlDays: () => number;
+	/** Whether this country needs the outside age check (AGE_CHECK_COUNTRIES). */
+	needsProvider?: (country: string | undefined) => boolean;
+}): Handle {
 	return async ({ event, resolve }) => {
 		event.locals.user = null;
 		if (INFRA_PATHS.has(event.url.pathname)) return resolve(event);
 
 		const token = event.cookies.get(SESSION_COOKIE);
 		if (token) {
-			const session = await validateSession(deps.db(), token, { ttlDays: deps.ttlDays() });
+			const session = await validateSession(deps.db(), token, {
+				ttlDays: deps.ttlDays(),
+				needsProvider: deps.needsProvider?.(event.locals.country)
+			});
 			if (session) {
 				event.locals.user = session.user;
 				if (session.renewed) setSessionCookie(event.cookies, token, session.expiresAt);

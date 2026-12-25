@@ -86,6 +86,11 @@ export class PlayerController {
 		return Math.max(0, this.#deadline - this.#output.now());
 	}
 
+	/** Loudness right now, 0 to 1; 0 while nothing plays or it can't be measured. */
+	level(): number {
+		return this.#status === 'playing' ? (this.#output?.level?.() ?? 0) : 0;
+	}
+
 	/** Starts from the current position, or from the beginning. Call from a tap. */
 	async begin({ restart = false } = {}): Promise<void> {
 		if (restart || this.#cursor.done) this.#cursor = start(this.#graph);

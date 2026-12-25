@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 // "No page before the age gate contains anything from the content directories."
-// Content strings are what identifies a session: titles, summaries, choice
-// labels and clip ids. Two checks use them:
+// Content strings are what identifies a session: titles, summaries, tags,
+// choice labels and clip ids. Two checks use them:
 // - scanBundle(): nothing in the built client JS/CSS (pre-gate pages load it)
 // - e2e/sfw.spec.ts: nothing in pre-gate HTML, and no media/API requests
 
@@ -28,13 +28,25 @@ export function contentStrings(sessionsDir: string): ContentStrings {
 		const session = JSON.parse(readFileSync(join(sessionsDir, file), 'utf8')) as {
 			title?: string;
 			summary?: string;
+			tags?: string[];
 			nodes?: { id: string; clipId?: string; options?: { label?: string }[] }[];
 		};
 		add(session.title, `${file} title`);
 		add(session.summary, `${file} summary`);
+		for (const tag of session.tags ?? []) add(tag, `${file} tag`);
 		for (const node of session.nodes ?? []) {
 			add(node.clipId, `${file} node ${node.id} clipId`);
 			for (const o of node.options ?? []) add(o.label, `${file} node ${node.id} option`);
+		}
+	}
+	// The AI characters are content too.
+	const cast = join(sessionsDir, '..', 'config', 'characters.json');
+	if (existsSync(cast)) {
+		const { characters } = JSON.parse(readFileSync(cast, 'utf8')) as {
+			characters: { tagline: string; persona: string; greeting: string }[];
+		};
+		for (const c of characters) {
+			for (const text of [c.tagline, c.persona, c.greeting]) add(text, 'characters.json');
 		}
 	}
 	return { strings: [...origin.keys()], origin };

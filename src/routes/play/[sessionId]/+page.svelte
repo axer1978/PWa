@@ -2,17 +2,19 @@
 	import Button from '$lib/components/Button.svelte';
 	import PageShell from '$lib/components/PageShell.svelte';
 	import Player from '$lib/components/Player.svelte';
+	import RoomScene from '$lib/components/RoomScene.svelte';
 
 	let { data } = $props();
 </script>
 
 {#if data.access === 'granted'}
 	{#key data.play.id}
-		<Player play={data.play} progress={data.progress} />
+		<Player play={data.play} progress={data.progress} endings={data.endings} more={data.more} />
 	{/key}
 {:else}
 	<PageShell title="Unlock" signedIn>
 		<section class="paywall">
+			<div class="screen"><RoomScene realm={data.realm} seed={data.about.id} /></div>
 			<h1>{data.about.title}</h1>
 			{#if data.about.summary}<p class="lead">{data.about.summary}</p>{/if}
 			<h2>Choose how to unlock it</h2>
@@ -31,7 +33,7 @@
 					</li>
 				{/each}
 			</ul>
-			<Button href="/library" variant="quiet">Back to your library</Button>
+			<Button href="/library" variant="quiet">Back to all rooms</Button>
 		</section>
 	</PageShell>
 {/if}
@@ -41,6 +43,12 @@
 	li {
 		display: grid;
 		gap: var(--space-3);
+	}
+
+	.screen {
+		overflow: hidden;
+		aspect-ratio: 16 / 9;
+		border-radius: var(--radius);
 	}
 
 	.lead,

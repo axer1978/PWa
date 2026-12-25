@@ -240,8 +240,13 @@ async function grant(
 						currentPeriodEnd: event.periodEnd ?? addInterval(event.occurredAt, plan.interval),
 						sessionIds: null
 					}
-				: // Snapshot: later edits to the plans file never take away what was paid for.
-					{ currentPeriodEnd: null, sessionIds: [...plan.sessions] })
+				: plan.kind === 'pass'
+					? {
+							currentPeriodEnd: new Date(event.occurredAt.getTime() + plan.hours * 3_600_000),
+							sessionIds: null
+						}
+					: // Snapshot: later edits to the plans file never take away what was paid for.
+						{ currentPeriodEnd: null, sessionIds: [...plan.sessions] })
 		})
 		.returning();
 	await completeCheckout(tx, checkout.id, now);

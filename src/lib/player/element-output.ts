@@ -82,12 +82,25 @@ export class ElementOutput implements AudioOutput {
 		return this.#urls.has(clipId);
 	}
 
-	play(clipId: string, { loop, onEnded }: PlayOptions) {
+	play(clipId: string, { loop, onEnded, offsetMs = 0 }: PlayOptions) {
 		const url = this.#urls.get(clipId);
 		if (!url) throw new Error('clip is not prepared');
 		this.#onEnded = onEnded;
 		this.#element.loop = loop;
 		this.#element.src = url;
+		if (offsetMs) {
+			const element = this.#element;
+			element.addEventListener(
+				'loadedmetadata',
+				() => {
+					const [at, length] = [offsetMs / 1000, element.duration];
+					if (element.src === url && length > 0) {
+						element.currentTime = loop ? at % length : Math.min(at, length);
+					}
+				},
+				{ once: true }
+			);
+		}
 		if (this.#runningSince !== null) this.#playElement();
 	}
 

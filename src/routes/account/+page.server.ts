@@ -10,7 +10,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	// The gate guarantees a user here.
 	const user = locals.user!;
-	const { subscription, packs } = await planSummary(getDb(), user.id);
+	const { subscription, packs, passes } = await planSummary(getDb(), user.id);
 	const provider = getPaymentProvider();
 	const name = (id: string) => findPlan(getPlans(), id)?.name ?? id;
 	return {
@@ -26,6 +26,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 					? provider.cancelUrl({ providerRef: subscription.providerRef })
 					: null
 		},
-		packs: packs.map((p) => name(p.planId))
+		packs: packs.map((p) => name(p.planId)),
+		passes: passes.map((p) => ({ name: name(p.planId), until: p.until }))
 	};
 };

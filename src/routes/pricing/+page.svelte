@@ -18,7 +18,7 @@
 				<h2>Free</h2>
 				<p class="price">{data.freePrice}</p>
 			</div>
-			<p class="desc">One session to try. Sign-in and age check required.</p>
+			<p class="desc">One session to try. Sign in and confirm you're 18 or older.</p>
 			<Button href={data.signedIn ? '/library' : '/login?next=/library'} variant="secondary" full>
 				Start free
 			</Button>
@@ -83,7 +83,7 @@
 	}
 
 	.price {
-		font-family: var(--font-display);
+		font-weight: var(--weight-strong);
 		font-size: var(--text-xl);
 		line-height: var(--lh-xl);
 		color: var(--color-accent);

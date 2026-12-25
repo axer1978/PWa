@@ -1,7 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-/// <reference types="vite/client" />
 import { accessFor, safeNext } from '../../src/lib/server/access';
 import type { RouteExpectations } from './access-routes/types';
 
@@ -13,15 +12,15 @@ const ROUTES = resolve(import.meta.dirname, '../../src/routes');
  * without declaring it fails the first test, so opening something up is always
  * deliberate.
  */
-const modules = import.meta.glob<{ routes: RouteExpectations }>('./access-routes/*.ts', {
-	eager: true
-});
-const EXPECTED: RouteExpectations = Object.assign(
-	{},
-	...Object.entries(modules)
-		.filter(([file]) => !file.endsWith('/types.ts'))
-		.map(([, m]) => m.routes)
+// Read from disk, not import.meta.glob: Vitest caches a glob's file list between
+// runs, so a newly added file would be missed.
+const files = readdirSync(join(import.meta.dirname, 'access-routes')).filter(
+	(file) => file !== 'types.ts'
 );
+const modules: { routes: RouteExpectations }[] = await Promise.all(
+	files.map((file) => import(`./access-routes/${file.replace(/\.ts$/, '')}.ts`))
+);
+const EXPECTED: RouteExpectations = Object.assign({}, ...modules.map((m) => m.routes));
 
 function routeIds(dir: string, out: string[] = []): string[] {
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {

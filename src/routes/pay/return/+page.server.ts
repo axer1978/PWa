@@ -14,6 +14,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		state: result.state,
 		declined: result.state === 'pending' && url.searchParams.get('status') === 'declined',
 		planId: plan?.id ?? null,
-		planName: plan?.name ?? null
+		planName: plan?.name ?? null,
+		group: plan?.kind === 'pass'
 	};
 };

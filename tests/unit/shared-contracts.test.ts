@@ -17,7 +17,9 @@ const ROOT = resolve(import.meta.dirname, '../..');
 describe('session catalog', () => {
 	it('loads and compiles every demo session', () => {
 		const catalog = loadCatalog(join(ROOT, 'sessions'));
-		expect(catalog.entries.map((e) => e.id).sort()).toEqual(['demo-free', 'demo-pack', 'demo-sub']);
+		expect(catalog.entries.map((e) => e.id)).toEqual(
+			expect.arrayContaining(['demo-free', 'demo-pack', 'demo-sub'])
+		);
 		const free = catalog.byId.get('demo-free')!;
 		expect(free.access).toBe('free');
 		expect(free.graph.nodes.size).toBe(free.session.nodes.length);

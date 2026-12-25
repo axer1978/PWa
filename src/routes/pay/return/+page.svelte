@@ -32,7 +32,9 @@
 		{#if data.state === 'active'}
 			<h1>Payment received</h1>
 			<p class="lead">{data.planName ?? 'Your plan'} is active, and ready to play.</p>
-			<Button href="/library" full>Go to your library</Button>
+			<Button href={data.group ? '/group' : '/library'} full>
+				{data.group ? 'Go to the group room' : 'Go to your library'}
+			</Button>
 		{:else if data.declined}
 			<h1>Payment not completed</h1>
 			<p class="lead">It was declined or cancelled, so your plan hasn't changed.</p>

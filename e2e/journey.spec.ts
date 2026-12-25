@@ -23,7 +23,7 @@ test('landing → sign in → age check → free session → paywall → checkou
 
 	// 1. Landing (SFW) → start the free session → sign-in page.
 	await page.goto('/');
-	await page.getByRole('link', { name: 'Start the free session' }).click();
+	await page.getByRole('link', { name: 'Enter the free room' }).click();
 	await expect(page).toHaveURL(/\/login/);
 
 	// 2. Magic link.
@@ -33,11 +33,9 @@ test('landing → sign in → age check → free session → paywall → checkou
 	await page.goto(await latestMagicLink(email));
 	await page.getByRole('button', { name: 'Continue' }).click();
 
-	// 3. Age check with the mock provider.
+	// 3. One tap: no provider and no documents.
 	await expect(page).toHaveURL(/\/verify-age/);
-	await page.getByRole('button', { name: /confirm my age/i }).click();
-	await expect(page).toHaveURL(/\/av\/mock/);
-	await page.getByRole('button', { name: /approve/i }).click();
+	await page.getByRole('button', { name: "I'm 18 or older" }).click();
 	await expect(page).toHaveURL(/\/library/);
 
 	// 4. The free session plays.
@@ -49,7 +47,7 @@ test('landing → sign in → age check → free session → paywall → checkou
 	const sound = await canPlaySound(page);
 	if (sound) {
 		await playerAt(page, 'choice');
-		await expect(page.getByRole('button', { name: /Path A/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: /Follow the raven/ })).toBeVisible();
 	}
 
 	// 5. A paid session shows the paywall.
@@ -73,6 +71,6 @@ test('landing → sign in → age check → free session → paywall → checkou
 	await playerAt(page);
 	if (sound) {
 		await playerAt(page, 'choice');
-		await expect(page.getByRole('button', { name: /Path B/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: /Wait and listen/ })).toBeVisible();
 	}
 });

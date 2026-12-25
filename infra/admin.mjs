@@ -70,6 +70,7 @@ async function grant(user) {
 
 	const ref = `admin_${randomUUID()}`;
 	const subscription = plan.kind === 'subscription';
+	const ends = subscription || plan.kind === 'pass';
 	await sql.begin(async (tx) => {
 		// "cancelled": it runs until its end date and nothing renews it.
 		await tx`
@@ -77,14 +78,14 @@ async function grant(user) {
 				(user_id, kind, plan_id, provider, provider_ref, status, current_period_end, session_ids)
 			values (${user.id}, ${plan.kind}, ${plan.id}, 'admin', ${ref},
 				${subscription ? 'cancelled' : 'active'},
-				${subscription ? tx`now() + make_interval(days => ${days})` : null},
-				${subscription ? null : tx.json(plan.sessions)})`;
+				${ends ? tx`now() + make_interval(days => ${days})` : null},
+				${plan.kind === 'pack' ? tx.json(plan.sessions) : null})`;
 		await record(tx, user, subscription ? 'subscription_started' : 'pack_purchased', {
 			ref,
 			planId: plan.id
 		});
 	});
-	console.log(`granted ${plan.id}${subscription ? ` for ${days} days` : ''} (ref ${ref})`);
+	console.log(`granted ${plan.id}${ends ? ` for ${days} days` : ''} (ref ${ref})`);
 }
 
 async function revoke(user) {

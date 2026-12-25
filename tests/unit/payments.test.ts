@@ -233,7 +233,7 @@ describe('account', () => {
 		expect(await deleteAccount(db, user.id)).toBe('subscription_active');
 		await send(checkoutId, { type: 'cancelled' });
 
-		const copy = await exportAccount(db, user.id);
+		const copy = await exportAccount(db, user.id, Buffer.alloc(32));
 		expect(copy!.account.email).toBe('a@example.com');
 		expect(copy!.paymentEvents).toHaveLength(2);
 

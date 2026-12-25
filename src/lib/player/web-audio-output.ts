@@ -26,6 +26,8 @@ function inTime<T>(work: Promise<T>): Promise<T> {
 export class WebAudioOutput implements AudioOutput {
 	#ctx: AudioContext;
 	#master: GainNode;
+	#analyser: AnalyserNode;
+	#samples: Float32Array<ArrayBuffer>;
 	#element: HTMLAudioElement | null = null;
 	#buffers = new Map<string, AudioBuffer>();
 	#voice: Voice | null = null;
@@ -36,6 +38,10 @@ export class WebAudioOutput implements AudioOutput {
 	constructor() {
 		this.#ctx = new AudioContext({ latencyHint: 'playback', sampleRate: 48_000 });
 		this.#master = this.#ctx.createGain();
+		this.#analyser = this.#ctx.createAnalyser();
+		this.#analyser.fftSize = 1024;
+		this.#samples = new Float32Array(this.#analyser.fftSize);
+		this.#master.connect(this.#analyser);
 		this.#ctx.addEventListener('statechange', () => {
 			// iOS reports 'interrupted' for calls and alarms; elsewhere it's 'suspended'.
 			const running = this.#ctx.state === 'running';
@@ -59,6 +65,7 @@ export class WebAudioOutput implements AudioOutput {
 			} catch {
 				element.srcObject = null;
 				this.#master.disconnect();
+				this.#master.connect(this.#analyser);
 				this.#master.connect(this.#ctx.destination);
 			}
 		}
@@ -74,7 +81,7 @@ export class WebAudioOutput implements AudioOutput {
 		return this.#buffers.has(clipId);
 	}
 
-	play(clipId: string, { loop, onEnded }: PlayOptions) {
+	play(clipId: string, { loop, onEnded, offsetMs = 0 }: PlayOptions) {
 		const buffer = this.#buffers.get(clipId);
 		if (!buffer) throw new Error('clip is not prepared');
 		const t = this.#ctx.currentTime;
@@ -92,7 +99,8 @@ export class WebAudioOutput implements AudioOutput {
 			gain.disconnect();
 			if (this.#voice === voice) onEnded();
 		};
-		source.start(t);
+		const offset = offsetMs / 1000;
+		source.start(t, loop ? offset % buffer.duration : Math.min(offset, buffer.duration));
 		this.#voice = voice;
 	}
 
@@ -131,6 +139,13 @@ export class WebAudioOutput implements AudioOutput {
 
 	now() {
 		return this.#ctx.currentTime * 1000;
+	}
+
+	level() {
+		this.#analyser.getFloatTimeDomainData(this.#samples);
+		let sum = 0;
+		for (const v of this.#samples) sum += v * v;
+		return Math.min(1, Math.sqrt(sum / this.#samples.length) * 3);
 	}
 
 	async pause() {

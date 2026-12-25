@@ -15,7 +15,11 @@
 
 		{#if form?.problem === 'already_subscribed'}
 			<Notice tone="info" title="You already have a subscription">
-				<p>It covers every session. You can manage it from your account.</p>
+				<p>It covers every room. You can manage it from your account.</p>
+			</Notice>
+		{:else if form?.problem === 'already_owned' && data.group}
+			<Notice tone="info" title="The group rooms are already open to you">
+				<p>Your plan or pass covers them. You haven't been charged.</p>
 			</Notice>
 		{:else if form?.problem === 'already_owned'}
 			<Notice tone="info" title="You already own this pack">
@@ -32,7 +36,9 @@
 		{/if}
 
 		{#if owned}
-			<Button href="/library" full>Go to your library</Button>
+			<Button href={data.group ? '/group' : '/library'} full>
+				{data.group ? 'Go to the group room' : 'Go to your library'}
+			</Button>
 			<Button href="/account" variant="secondary" full>Your account</Button>
 		{:else}
 			<!-- A plain form post: the response leaves for the processor's own site. -->
@@ -55,7 +61,7 @@
 	}
 
 	.price {
-		font-family: var(--font-display);
+		font-weight: var(--weight-strong);
 		font-size: var(--text-xl);
 		line-height: var(--lh-xl);
 		color: var(--color-accent);

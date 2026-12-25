@@ -26,7 +26,7 @@ diff it against this file.
 | NG-7  | No managed PaaS/serverless. Single VPS running Docker Compose (app + Postgres + Caddy).                                             | `infra/`                                                  |
 | NG-8  | No passwords. Magic-link sign-in only.                                                                                              | Auth design (Phase 2)                                     |
 | NG-9  | No third-party trackers. Analytics are self-hosted and cookieless (Umami), and optional.                                            | CSP `connect-src 'self'`; banned check                    |
-| NG-10 | No explicit text, scripts or copy authored in this repo. Content is placeholder (tones, "Path A / Path B").                         | Review                                                    |
+| NG-10 | No explicit text, scripts or copy authored in this repo. Content is placeholder (tones, with atmospheric, non-explicit demo names). | Review                                                    |
 | NG-11 | _Inferred:_ no offline caching of session audio. Signed, age-gated audio should not persist on the device.                          | Service worker excludes media (Phase 4)                   |
 | NG-12 | _Inferred:_ no social features (comments, messaging, profiles) and no admin CMS. Sessions are added as JSON + audio, then deployed. | Scope; `RUNBOOKS.md` "adding a new session"               |
 
@@ -103,6 +103,8 @@ diff it against this file.
 | S-10 | 📌     | **Placeholder audio:** mono 48 kHz, Opus 64 kbps VBR in Ogg (`.opus`) and AAC-LC 64 kbps in MP4 (`.m4a`, `+faststart`). Clips the player loops (choice, timer, loop) use integer-Hz tones over whole-second durations, so they loop without a click.                                                                                                                               |
 | S-11 | ✅     | `make-placeholder-audio.sh` has produced the real clips, which the browser tests play. CI also checks codec, channels and sample rate with `ffprobe`.                                                                                                                                                                                                                              |
 | S-12 | 📌     | The validator checks clips against a local directory (`--clips`, default `content/audio`). In production clips live on Bunny, so the content workflow is: validate locally against the files, then sync them to Bunny (Phase 3 / `RUNBOOKS.md`).                                                                                                                                   |
+| S-13 | 📌     | **Endings:** `playback_progress.endings` keeps the ids of the end nodes a listener has reached; restarting keeps them, and deleting the account deletes them. Shown only to that listener.                                                                                                                                                                                         |
+| S-14 | 📌     | **Realms** are brand copy, not content: their names, lines and pictures are safe for work and public. A session without a `realm` gets `court`.                                                                                                                                                                                                                                    |
 
 ## Vendor details
 

@@ -1,0 +1,1 @@
+ALTER TABLE "playback_progress" ADD COLUMN "endings" jsonb DEFAULT '[]'::jsonb NOT NULL;

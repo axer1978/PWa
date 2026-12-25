@@ -1,3 +1,4 @@
+import type { RealmId } from '../../realms';
 import { basename } from 'node:path';
 import { compile, type Graph } from '../../engine/graph';
 import type { Session } from '../../engine/schema';
@@ -11,6 +12,8 @@ export interface CatalogEntry {
 	id: string;
 	title: string;
 	summary: string | undefined;
+	realm: RealmId;
+	tags: string[];
 	access: 'free' | 'paid';
 	session: Session;
 	graph: Graph;
@@ -47,6 +50,8 @@ export function loadCatalog(dir: string): Catalog {
 			id: s.id,
 			title: s.title,
 			summary: s.summary,
+			realm: s.realm,
+			tags: s.tags ?? [],
 			access: s.access,
 			session: s,
 			graph: compile(s),

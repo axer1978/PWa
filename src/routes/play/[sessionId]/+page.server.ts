@@ -6,6 +6,7 @@ import { getCatalog } from '$lib/server/content/catalog';
 import { getDb } from '$lib/server/db';
 import { canPlay } from '$lib/server/entitlements';
 import { loadProgress } from '$lib/server/play/progress';
+import { roomCards } from '$lib/server/rooms';
 import type { PageServerLoad } from './$types';
 
 // Behind the gate (default-deny). The session graph is sent only to listeners
@@ -18,11 +19,22 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const about = { id: entry.id, title: entry.title, summary: entry.summary ?? null };
 
 	if (!(await canPlay(db, user.id, entry))) {
-		return { access: 'paywall' as const, about, plans: plansFor(entry.id, getPlans()) };
+		return {
+			access: 'paywall' as const,
+			about,
+			realm: entry.realm,
+			plans: plansFor(entry.id, getPlans())
+		};
 	}
+	const [progress, rooms] = await Promise.all([
+		loadProgress(db, user.id, entry),
+		roomCards(db, user.id)
+	]);
 	return {
 		access: 'granted' as const,
 		play: { ...about, session: entry.session } satisfies PlayPageSession,
-		progress: await loadProgress(db, user.id, entry)
+		progress,
+		endings: rooms.find((r) => r.id === entry.id)?.endings.found ?? [],
+		more: rooms.filter((r) => r.id !== entry.id).slice(0, 6)
 	};
 };

@@ -6,8 +6,10 @@ test.describe('magic-link sign-in', () => {
 		const email = testEmail(info);
 
 		await page.goto('/');
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Audio that listens back.');
-		await page.getByRole('link', { name: 'Start the free session' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+			'A voice in the dark. You decide how far it goes.'
+		);
+		await page.getByRole('link', { name: 'Enter the free room' }).click();
 		await expect(page).toHaveURL(/\/login\?next=(%2F|\/)library$/);
 
 		await page.getByLabel('Email').fill(email);
