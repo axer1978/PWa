@@ -42,7 +42,7 @@ export async function exportAccount(db: Db, userId: string, chatKey: Buffer) {
 			.orderBy(asc(chatMessages.id))
 	]);
 	return {
-		account: user,
+		account: { ...user, codeHash: undefined },
 		signedInSessions: signIns,
 		ageChecks: checks,
 		checkouts: orders,
@@ -84,7 +84,7 @@ export async function deleteAccount(
 			)
 		);
 		if (renewing > 0) return 'subscription_active';
-		await tx.delete(magicLinks).where(eq(magicLinks.email, user.email));
+		if (user.email) await tx.delete(magicLinks).where(eq(magicLinks.email, user.email));
 		await tx.delete(users).where(eq(users.id, userId));
 		return 'deleted';
 	});

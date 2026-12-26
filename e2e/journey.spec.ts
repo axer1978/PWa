@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { canPlaySound, latestMagicLink, testEmail } from './helpers';
+import { canPlaySound } from './helpers';
 
 // The whole listener journey from the spec, end to end, on mobile Safari and
 // mobile Chrome emulation:
-//   landing → magic link → age check (mock) → free session → paywall →
-//   mock checkout → paid session
+//   landing → 18+ → free session → paywall → mock checkout → paid session →
+//   back in with the access code after the browser forgot everything
 
 test.setTimeout(180_000);
 
@@ -16,29 +16,17 @@ async function playerAt(page: Page, type?: string) {
 	return root;
 }
 
-test('landing → sign in → age check → free session → paywall → checkout → paid session', async ({
+test('landing → 18+ → free session → paywall → checkout → paid session → access code', async ({
 	page
-}, info) => {
-	const email = testEmail(info);
-
-	// 1. Landing (SFW) → start the free session → sign-in page.
+}) => {
+	// 1. Landing (SFW) → start the free session → one tap. No email, no documents.
 	await page.goto('/');
 	await page.getByRole('link', { name: 'Enter the free room' }).click();
-	await expect(page).toHaveURL(/\/login/);
-
-	// 2. Magic link.
-	await page.getByLabel('Email').fill(email);
-	await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-	await expect(page.getByText('Check your inbox')).toBeVisible();
-	await page.goto(await latestMagicLink(email));
-	await page.getByRole('button', { name: 'Continue' }).click();
-
-	// 3. One tap: no provider and no documents.
 	await expect(page).toHaveURL(/\/verify-age/);
 	await page.getByRole('button', { name: "I'm 18 or older" }).click();
 	await expect(page).toHaveURL(/\/library/);
 
-	// 4. The free session plays.
+	// 2. The free session plays.
 	await page.goto('/play/demo-free');
 	await page.getByRole('button', { name: /tap to begin|begin|start/i }).click();
 	const player = await playerAt(page);
@@ -50,13 +38,13 @@ test('landing → sign in → age check → free session → paywall → checkou
 		await expect(page.getByRole('button', { name: /Follow the raven/ })).toBeVisible();
 	}
 
-	// 5. A paid session shows the paywall.
+	// 3. A paid session shows the paywall.
 	await page.goto('/play/demo-sub');
 	await expect(page.locator('[data-player-state]')).toHaveCount(0);
 	const choose = page.getByRole('button', { name: /monthly/i }).first();
 	await expect(choose).toBeVisible();
 
-	// 6. Mock checkout on the simulated hosted page.
+	// 4. Mock checkout on the simulated hosted page.
 	await choose.click();
 	await expect(page).toHaveURL(/\/pay\/mock\//);
 	await page.getByRole('button', { name: /pay/i }).click();
@@ -65,7 +53,10 @@ test('landing → sign in → age check → free session → paywall → checkou
 		timeout: 60_000
 	});
 
-	// 7. The paid session now plays.
+	const code = (await page.locator('code').textContent())!;
+	expect(code).toMatch(/^(\w{4}-){3}\w{4}$/);
+
+	// 5. The paid session now plays.
 	await page.goto('/play/demo-sub');
 	await page.getByRole('button', { name: /tap to begin|begin|start/i }).click();
 	await playerAt(page);
@@ -73,4 +64,20 @@ test('landing → sign in → age check → free session → paywall → checkou
 		await playerAt(page, 'choice');
 		await expect(page.getByRole('button', { name: /Wait and listen/ })).toBeVisible();
 	}
+
+	// 6. A new device: nothing opens until the code is typed in.
+	await page.context().clearCookies();
+	await page.goto('/play/demo-sub');
+	await expect(page).toHaveURL(/\/verify-age/);
+	await page.getByRole('link', { name: 'Enter your access code' }).click();
+	await page.getByLabel('Access code').fill('0000-0000-0000-0000');
+	await page.getByRole('button', { name: 'Open my account' }).click();
+	await expect(page.getByText("That code doesn't open anything")).toBeVisible();
+	await page.getByLabel('Access code').fill(code.toLowerCase());
+	await page.getByRole('button', { name: 'Open my account' }).click();
+	await expect(page).toHaveURL(/\/play\/demo-sub/);
+	// Where they had got to comes back with the account.
+	await expect(
+		page.getByRole('button', { name: sound ? 'Continue' : /^(begin|continue)$/i })
+	).toBeVisible();
 });

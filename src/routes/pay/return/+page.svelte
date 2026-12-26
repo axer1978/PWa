@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
+	import AccessCode from '$lib/components/AccessCode.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Leader from '$lib/components/Leader.svelte';
 	import Notice from '$lib/components/Notice.svelte';
@@ -32,6 +33,7 @@
 		{#if data.state === 'active'}
 			<h1>Payment received</h1>
 			<p class="lead">{data.planName ?? 'Your plan'} is active, and ready to play.</p>
+			{#if data.code}<AccessCode code={data.code} only />{/if}
 			<Button href={data.group ? '/group' : '/library'} full>
 				{data.group ? 'Go to the group room' : 'Go to your library'}
 			</Button>

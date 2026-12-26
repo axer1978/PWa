@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { latestMagicLink, requestLink, signIn, testEmail } from './helpers';
 
 test.describe('magic-link sign-in', () => {
-	test('landing → sign in → age check → account → sign out', async ({ page }, info) => {
+	test('landing → sign in by email → account → sign out', async ({ page }, info) => {
 		const email = testEmail(info);
 
 		await page.goto('/');
@@ -10,7 +10,8 @@ test.describe('magic-link sign-in', () => {
 			'A voice in the dark. You decide how far it goes.'
 		);
 		await page.getByRole('link', { name: 'Enter the free room' }).click();
-		await expect(page).toHaveURL(/\/login\?next=(%2F|\/)library$/);
+		await expect(page).toHaveURL(/\/verify-age\?next=(%2F|\/)library$/);
+		await page.goto('/login?next=/library');
 
 		await page.getByLabel('Email').fill(email);
 		await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
@@ -82,13 +83,15 @@ test.describe('without JavaScript (or before hydration)', () => {
 });
 
 test.describe('default-deny gate', () => {
-	test('signed-out visitors are sent to sign-in, keeping where they were going', async ({
-		page
-	}) => {
-		for (const path of ['/library', '/account', '/verify-age', '/play/demo-free']) {
+	test('new visitors are sent to the 18+ step, keeping where they were going', async ({ page }) => {
+		for (const path of ['/library', '/play/demo-free', '/chat']) {
 			await page.goto(path);
-			await expect(page, path).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+			await expect(page, path).toHaveURL(
+				new RegExp(`/verify-age\\?next=${encodeURIComponent(path)}$`)
+			);
 		}
+		await page.goto('/account');
+		await expect(page).toHaveURL(/\/login\?next=%2Faccount$/);
 	});
 
 	test('signed-in but unverified visitors are sent to the age check', async ({ page }, info) => {

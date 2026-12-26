@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { Id } from '../../engine/schema';
 import { REALM_IDS } from '../../realms';
@@ -13,6 +14,8 @@ export const Character = z.strictObject({
 	tagline: z.string().max(80),
 	/** Who they are and how they talk; goes to the model, never to the page. */
 	persona: z.string().min(20).max(1500),
+	/** What they look like, clothed; for the image model (scripts/portraits.ts). */
+	look: z.string().min(20).max(600),
 	greeting: z.string().min(1).max(500)
 });
 export type Character = z.infer<typeof Character>;
@@ -32,6 +35,15 @@ export function getCharacters(): CharactersConfig {
 		JSON.parse(readFileSync(process.env.CHARACTERS_CONFIG ?? 'config/characters.json', 'utf8'))
 	);
 	return cached;
+}
+
+/** Where the chosen portraits are kept, one <id>.webp each. */
+export const PORTRAITS = 'config/portraits';
+
+/** The file with a character's portrait, or null: the page then shows their realm. */
+export function portraitFile(c: Pick<Character, 'id'>): string | null {
+	const file = join(PORTRAITS, `${c.id}.webp`);
+	return existsSync(file) ? file : null;
 }
 
 export function systemPrompt(c: Character): ModelMessage {

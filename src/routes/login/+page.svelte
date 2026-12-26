@@ -8,7 +8,8 @@
 
 	let { data, form } = $props();
 
-	let submitting = $state(false);
+	let submitting = $state<'code' | 'email' | null>(null);
+	let code = $state('');
 	// Start from what the server echoed back after a failed attempt, if anything.
 	let email = $state('');
 	$effect.pre(() => {
@@ -18,11 +19,14 @@
 	let error = $derived(form && 'error' in form ? form.error : null);
 </script>
 
-<PageShell title="Sign in">
+<PageShell title="Sign in" signedIn={data.signedIn}>
 	<section class="login">
 		<header>
-			<h1>Sign in</h1>
-			<p class="lead">No password. We'll email you a link that works once.</p>
+			<h1>Get back in</h1>
+			<p class="lead">
+				Your access code opens your plan on any device. It was shown when you paid, and it's on your
+				account page.
+			</p>
 		</header>
 
 		{#if sent}
@@ -35,7 +39,7 @@
 			<Button variant="secondary" full onclick={() => (form = null)}>Use a different email</Button>
 		{:else}
 			{#if error === 'rate_limited'}
-				<Notice tone="error" title="Too many links requested">
+				<Notice tone="error" title="Too many attempts">
 					<p>Wait a few minutes, then try again.</p>
 				</Notice>
 			{:else if error === 'send_failed'}
@@ -46,37 +50,69 @@
 
 			<form
 				method="POST"
-				novalidate
+				action="?/code"
 				use:enhance={() => {
-					submitting = true;
+					submitting = 'code';
 					return async ({ update }) => {
 						await update({ reset: false });
-						submitting = false;
+						submitting = null;
 					};
 				}}
 			>
 				{#if data.next}<input type="hidden" name="next" value={data.next} />{/if}
 				<TextField
-					label="Email"
-					name="email"
-					type="email"
-					inputmode="email"
-					autocomplete="email"
-					autocapitalize="off"
+					label="Access code"
+					name="code"
+					autocomplete="off"
+					autocapitalize="characters"
 					spellcheck="false"
+					placeholder="XXXX-XXXX-XXXX-XXXX"
 					required
-					bind:value={email}
-					error={error === 'invalid'
-						? 'Enter a valid email address, like name@example.com.'
+					bind:value={code}
+					error={error === 'code'
+						? "That code doesn't open anything. Check it for typos."
 						: undefined}
 				/>
-				<Button type="submit" full loading={submitting}>
-					{submitting ? 'Sending…' : 'Email me a sign-in link'}
-				</Button>
+				<Button type="submit" full loading={submitting === 'code'}>Open my account</Button>
 			</form>
+
+			{#if data.email}
+				<form
+					class="other"
+					method="POST"
+					action="?/email"
+					novalidate
+					use:enhance={() => {
+						submitting = 'email';
+						return async ({ update }) => {
+							await update({ reset: false });
+							submitting = null;
+						};
+					}}
+				>
+					{#if data.next}<input type="hidden" name="next" value={data.next} />{/if}
+					<TextField
+						label="Email"
+						name="email"
+						type="email"
+						inputmode="email"
+						autocomplete="email"
+						autocapitalize="off"
+						spellcheck="false"
+						required
+						bind:value={email}
+						error={error === 'invalid'
+							? 'Enter a valid email address, like name@example.com.'
+							: undefined}
+					/>
+					<Button type="submit" variant="secondary" full loading={submitting === 'email'}>
+						{submitting === 'email' ? 'Sending…' : 'Email me a sign-in link'}
+					</Button>
+				</form>
+			{/if}
 			<p class="fine">
-				New here? The same link creates your account. By continuing you confirm you're an adult and
-				accept the <a href={resolve('/legal/[doc]', { doc: 'terms' })}>terms</a>.
+				New here? You don't need an account.
+				<a href={resolve('/verify-age')}>Just come in</a>.
 			</p>
 		{/if}
 	</section>
@@ -100,6 +136,11 @@
 	form {
 		display: grid;
 		gap: var(--space-3);
+	}
+
+	.other {
+		padding-block-start: var(--space-4);
+		border-block-start: 1px solid var(--color-border);
 	}
 
 	.addr {

@@ -9,9 +9,9 @@
 
 	let { data } = $props();
 
-	/** Straight there when signed in, otherwise through sign-in. */
+	/** Straight there after the 18+ step, otherwise through it. */
 	const hrefTo = (path: string) =>
-		data.signedIn ? path : `${resolve('/login')}?next=${encodeURIComponent(path)}`;
+		data.signedIn ? path : `${resolve('/verify-age')}?next=${encodeURIComponent(path)}`;
 	const hrefFor = (realm: string) => hrefTo(`${resolve('/library')}?realm=${realm}`);
 </script>
 
@@ -26,12 +26,12 @@
 				every answer leads somewhere else.
 			</p>
 			<div class="ctas">
-				<Button href={data.signedIn ? '/library' : '/login?next=/library'}>
+				<Button href={data.signedIn ? '/library' : '/verify-age?next=/library'}>
 					Enter the free room
 				</Button>
 				<Button href="/pricing" variant="secondary">See plans</Button>
 			</div>
-			<p class="small">One room is free, and you don't need a card.</p>
+			<p class="small">One room is free. No email, no card.</p>
 		</div>
 	</section>
 
@@ -87,12 +87,12 @@
 		<h2 id="how">How it works</h2>
 		<ol>
 			<li>
-				<h3>Sign in with your email</h3>
-				<p>No password. We send you a link that works once.</p>
+				<h3>Say you're 18 or older</h3>
+				<p>One tap and you're in. No email, no password, no documents.</p>
 			</li>
 			<li>
-				<h3>Confirm you're an adult</h3>
-				<p>Say so once and you're in. No documents.</p>
+				<h3>Pay only for more</h3>
+				<p>One room is free. If you buy, you get a code that opens it on any device.</p>
 			</li>
 			<li>
 				<h3>Find every ending</h3>

@@ -19,8 +19,10 @@ export const users = pgTable(
 	'users',
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
-		/** Always stored lower-cased; enforced by the check constraint below. */
-		email: text('email').notNull(),
+		/** Only for people who chose to sign in by email. Lower-cased (see the check below). */
+		email: text('email'),
+		/** SHA-256 of the access code, once it has been shown (auth/visitor.ts). */
+		codeHash: text('code_hash'),
 		createdAt: timestamptz('created_at').notNull().defaultNow(),
 		// Age verification: only the outcome and the provider's reference are stored.
 		// No documents, images, dates of birth or other identity data, ever.
@@ -31,6 +33,7 @@ export const users = pgTable(
 	},
 	(t) => [
 		uniqueIndex('users_email_key').on(t.email),
+		uniqueIndex('users_code_hash_key').on(t.codeHash),
 		check('users_email_lowercase', sql`${t.email} = lower(${t.email})`),
 		check(
 			'users_av_consistent',

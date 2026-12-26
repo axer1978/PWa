@@ -115,6 +115,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update && sudo apt-get install -y --no-install-recommends age
           sed -e 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=dev,prod/' \
+            -e 's/^EMAIL_TRANSPORT=.*/EMAIL_TRANSPORT=smtp/' \
             -e 's/^BLOCKED_COUNTRIES=.*/BLOCKED_COUNTRIES=ZZ/' .env.example > .env
           echo AUTH_LINKS_PER_IP=1000 >> .env
           age-keygen -o "$RUNNER_TEMP/age.key"

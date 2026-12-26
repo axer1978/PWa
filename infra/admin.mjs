@@ -1,15 +1,16 @@
 // Support tasks that need a person's judgement. Every change is recorded as a
 // payment event with its reason. Run it inside the app container:
 //   docker compose exec app node infra/admin.mjs <command>
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import postgres from 'postgres';
 
 const USAGE = `usage:
-  show   <email>                                        plan, age check and payments
-  grant  <email> --plan <id> [--days <n>] --reason <…>  give access (days: subscriptions, default 30)
-  revoke <email> --ref <providerRef> --reason <…>       end one entitlement`;
+  show   <who>                                        plan, age check and payments
+  grant  <who> --plan <id> [--days <n>] --reason <…>  give access (days: subscriptions, default 30)
+  revoke <who> --ref <providerRef> --reason <…>       end one entitlement
+<who> is an access code, or an email address if they signed in with one`;
 
 const { positionals, values } = parseArgs({
 	allowPositionals: true,
@@ -20,13 +21,13 @@ const { positionals, values } = parseArgs({
 		reason: { type: 'string' }
 	}
 });
-const [command, rawEmail] = positionals;
+const [command, who] = positionals;
 
 function fail(message) {
 	console.error(message);
 	process.exit(1);
 }
-if (!['show', 'grant', 'revoke'].includes(command) || !rawEmail) fail(USAGE);
+if (!['show', 'grant', 'revoke'].includes(command) || !who) fail(USAGE);
 if (command !== 'show' && !values.reason) fail(`--reason is required\n\n${USAGE}`);
 
 const e = process.env;
@@ -102,8 +103,13 @@ async function revoke(user) {
 }
 
 try {
-	const [user] = await sql`select * from users where email = ${rawEmail.trim().toLowerCase()}`;
-	if (!user) fail('no user with that address');
+	// The same reading of a typed code as src/lib/server/auth/visitor.ts.
+	const code = who.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+	const [user] = who.includes('@')
+		? await sql`select * from users where email = ${who.trim().toLowerCase()}`
+		: await sql`select * from users
+			where code_hash = ${createHash('sha256').update(code).digest('hex')}`;
+	if (!user) fail('no account with that code or address');
 	await { show, grant, revoke }[command](user);
 } finally {
 	await sql.end();

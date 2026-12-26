@@ -112,9 +112,9 @@ describe('page caching', () => {
 
 describe('gate', () => {
 	it.each([
-		['/library', anon, true, { redirectTo: '/login?next=%2Flibrary' }],
+		['/library', anon, true, { redirectTo: '/verify-age?next=%2Flibrary' }],
 		['/account', anon, true, { redirectTo: '/login?next=%2Faccount' }],
-		['/verify-age', anon, true, { redirectTo: '/login?next=%2Fverify-age' }],
+		['/pay/return', anon, true, { redirectTo: '/login?next=%2Fpay%2Freturn' }],
 		['/library', unverified, true, { redirectTo: '/verify-age?next=%2Flibrary' }],
 		['/api/play/x', anon, false, { status: 401 }],
 		['/api/play/x', unverified, false, { status: 403 }],
@@ -134,6 +134,7 @@ describe('gate', () => {
 		['/', anon],
 		['/pricing', anon],
 		['/login', anon],
+		['/verify-age', anon],
 		['/account', unverified],
 		['/verify-age', unverified],
 		['/library', verified],
@@ -155,7 +156,7 @@ describe('gate', () => {
 
 	it('keeps the query string in next', () => {
 		const d = gateDecision(new URL('/play/x?from=a', 'https://app.test'), anon, true);
-		expect(d).toMatchObject({ redirectTo: '/login?next=%2Fplay%2Fx%3Ffrom%3Da' });
+		expect(d).toMatchObject({ redirectTo: '/verify-age?next=%2Fplay%2Fx%3Ffrom%3Da' });
 	});
 
 	it('the handle redirects pages, answers API calls with a status, and never resolves', async () => {
@@ -163,7 +164,7 @@ describe('gate', () => {
 		const page = await outcome(
 			() => gateHandle({ event: event('/library'), resolve }) as Promise<Response>
 		);
-		expect(page).toMatchObject({ status: 303, location: '/login?next=%2Flibrary' });
+		expect(page).toMatchObject({ status: 303, location: '/verify-age?next=%2Flibrary' });
 		const api = await outcome(
 			() =>
 				gateHandle({

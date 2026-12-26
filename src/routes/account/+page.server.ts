@@ -1,3 +1,5 @@
+import { accessCode, codeKey } from '$lib/server/auth/visitor';
+import { getEnv } from '$lib/server/env';
 import { getPlans } from '$lib/server/config/plans';
 import { getDb } from '$lib/server/db';
 import { planSummary } from '$lib/server/entitlements';
@@ -15,6 +17,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const name = (id: string) => findPlan(getPlans(), id)?.name ?? id;
 	return {
 		email: user.email,
+		code: await accessCode(getDb(), codeKey(getEnv()), user.id),
 		avVerified: user.avVerified,
 		subscription: subscription && {
 			name: name(subscription.planId),

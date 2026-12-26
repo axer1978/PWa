@@ -10,6 +10,6 @@ export const routes: RouteExpectations = {
 	'/unavailable': { access: 'public' },
 	'/healthz': { access: 'public' },
 	'/account': { access: 'auth' },
-	'/verify-age': { access: 'auth' },
+	'/verify-age': { access: 'public' },
 	'/library': { access: 'verified' }
 };

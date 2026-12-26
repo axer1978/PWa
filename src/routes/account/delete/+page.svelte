@@ -10,9 +10,9 @@
 	<section class="delete">
 		<h1>Delete your account</h1>
 		<p class="lead">
-			This removes your email, age-check result, plans and listening progress straight away, and it
-			can't be undone. Payment records stay, without your name or email, because we have to keep
-			them.
+			This removes your account, age confirmation, plans and listening progress straight away, and
+			it can't be undone. Payment records stay, without anything that points to you, because we have
+			to keep them.
 		</p>
 
 		{#if form?.problem === 'subscription_active'}

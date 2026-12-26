@@ -1,3 +1,5 @@
+import { accessCode, codeKey } from '$lib/server/auth/visitor';
+import { getEnv } from '$lib/server/env';
 import { getPlans } from '$lib/server/config/plans';
 import { getDb } from '$lib/server/db';
 import { checkoutState, findPlan } from '$lib/server/payments/checkout';
@@ -12,6 +14,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const plan = 'planId' in result ? findPlan(getPlans(), result.planId) : undefined;
 	return {
 		state: result.state,
+		code:
+			result.state === 'active'
+				? await accessCode(getDb(), codeKey(getEnv()), locals.user!.id)
+				: null,
 		declined: result.state === 'pending' && url.searchParams.get('status') === 'declined',
 		planId: plan?.id ?? null,
 		planName: plan?.name ?? null,

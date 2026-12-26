@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import AccessCode from '$lib/components/AccessCode.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import PageShell from '$lib/components/PageShell.svelte';
 
@@ -19,16 +20,22 @@
 
 		<dl class="facts">
 			<div>
-				<dt class="label">Email</dt>
-				<dd class="addr">{data.email}</dd>
+				<dt class="label">Access code</dt>
+				<dd><AccessCode code={data.code} only={!data.email} /></dd>
 			</div>
+			{#if data.email}
+				<div>
+					<dt class="label">Email</dt>
+					<dd class="addr">{data.email}</dd>
+				</div>
+			{/if}
 			<div>
-				<dt class="label">Age check</dt>
+				<dt class="label">18 or older</dt>
 				<dd>
 					{#if data.avVerified}
-						Done
+						Confirmed
 					{:else}
-						Not done yet. <a href={resolve('/verify-age')}>Confirm your age</a>
+						Not confirmed yet. <a href={resolve('/verify-age')}>Confirm your age</a>
 					{/if}
 				</dd>
 			</div>
@@ -75,6 +82,9 @@
 			<form method="POST" action={resolve('/logout')}>
 				<Button type="submit" variant="secondary" full>Sign out</Button>
 			</form>
+			<p class="fine">
+				Bought something on another device? <a href={resolve('/login')}>Enter that access code</a>.
+			</p>
 		</div>
 
 		<nav class="data" aria-label="Your data">
@@ -115,6 +125,12 @@
 	.actions {
 		display: grid;
 		gap: var(--space-2);
+	}
+
+	.fine {
+		font-size: var(--text-sm);
+		line-height: var(--lh-sm);
+		color: var(--color-fg-muted);
 	}
 
 	.data {

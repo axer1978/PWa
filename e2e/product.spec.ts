@@ -88,7 +88,7 @@ test('two answers on the home page open a realm', async ({ page }) => {
 	await expect(page.locator('.answer')).toContainText('The Raven Wood');
 	await accessible(page);
 	await page.getByRole('link', { name: 'Go in' }).click();
-	await expect(page).toHaveURL(/\/login\?next=%2Flibrary%3Frealm%3Dwood$/);
+	await expect(page).toHaveURL(/\/verify-age\?next=%2Flibrary%3Frealm%3Dwood$/);
 });
 
 test('an ending, once found, is remembered', async ({ page }, info) => {

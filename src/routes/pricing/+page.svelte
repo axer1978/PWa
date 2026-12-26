@@ -18,8 +18,12 @@
 				<h2>Free</h2>
 				<p class="price">{data.freePrice}</p>
 			</div>
-			<p class="desc">One session to try. Sign in and confirm you're 18 or older.</p>
-			<Button href={data.signedIn ? '/library' : '/login?next=/library'} variant="secondary" full>
+			<p class="desc">One session to try. Just confirm you're 18 or older.</p>
+			<Button
+				href={data.signedIn ? '/library' : '/verify-age?next=/library'}
+				variant="secondary"
+				full
+			>
 				Start free
 			</Button>
 		</li>
@@ -31,7 +35,7 @@
 				</div>
 				<p class="desc">{plan.description}</p>
 				<!-- Secondary: the prices carry the accent; one light source per screen. -->
-				<!-- The gate adds sign-in and the age check on the way, and comes back here. -->
+				<!-- The gate adds the 18+ step on the way, and comes back here. -->
 				<Button href="/checkout?plan={plan.id}" variant="secondary" full>
 					Choose {plan.name}
 				</Button>
@@ -40,6 +44,7 @@
 	</ul>
 
 	<section class="fine" aria-label="Billing">
+		<p>No email needed. After paying you get a code that opens your plan on any device.</p>
 		<p>Cancel any time, in one click, from your account.</p>
 		<p>
 			Payment happens on our payment processor's secure page. We never see or store your card

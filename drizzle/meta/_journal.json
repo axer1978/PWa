@@ -36,6 +36,13 @@
       "when": 1798225231007,
       "tag": "0004_group_and_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798236469853,
+      "tag": "0005_access_code",
+      "breakpoints": true
     }
   ]
 }

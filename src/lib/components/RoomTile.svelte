@@ -7,6 +7,8 @@
 		href: string;
 		realm: RealmId;
 		seed: string;
+		/** A picture to show instead of the realm's scene. */
+		picture?: string | null;
 		title?: string;
 		badge?: string | null;
 		locked?: boolean;
@@ -19,6 +21,7 @@
 		href,
 		realm,
 		seed,
+		picture = null,
 		title = REALMS[realm].name,
 		badge = null,
 		locked = false,
@@ -31,7 +34,12 @@
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 <a class="tile" {href}>
 	<span class="door">
-		<RoomScene {realm} {seed} />
+		{#if picture}
+			<!-- The name is right below. -->
+			<img class="scene" src={picture} alt="" width="768" height="1024" />
+		{:else}
+			<RoomScene {realm} {seed} />
+		{/if}
 		{#if badge}<span class="badge">{badge}</span>{/if}
 		{#if locked}
 			<svg class="lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -68,6 +76,13 @@
 		border: 1px solid var(--color-border-strong);
 		border-radius: 999px 999px var(--radius) var(--radius);
 		transition: border-color var(--dur-base) var(--ease);
+	}
+
+	img {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
 	}
 
 	.door :global(.scene) {

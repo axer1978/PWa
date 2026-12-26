@@ -4,8 +4,12 @@
 // compose stack (Postgres 16 + Mailpit) instead; see playwright.config.ts.
 //
 //   npm run build && tsx scripts/e2e-server.ts
+//
+// With --demo it is for looking around: the CHAT_* settings in .env then count,
+// so the characters answer with the real model. Tests never spend money.
 import { spawn, type ChildProcess } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 
@@ -17,8 +21,16 @@ export const E2E = {
 	blockedCountry: 'ZZ'
 };
 
+const chat: Record<string, string | undefined> = {};
+if (process.argv.includes('--demo') && existsSync('.env')) {
+	for (const [name, value] of Object.entries(parseEnv(readFileSync('.env', 'utf8')))) {
+		if (name.startsWith('CHAT_')) chat[name] = value;
+	}
+}
+
 const env = {
 	...process.env,
+	...chat,
 	APP_ENV: 'test',
 	ORIGIN: `http://localhost:${E2E.appPort}`,
 	PORT: String(E2E.appPort),
@@ -30,7 +42,7 @@ const env = {
 	// up each other's statements. Real Postgres has no such limit.
 	DB_POOL_MAX: '1',
 	APP_SECRET: 'dev-only-e2e-secret-0123456789abcdef0123456789',
-	EMAIL_TRANSPORT: 'outbox',
+	EMAIL_TRANSPORT: process.argv.includes('--demo') ? 'off' : 'outbox',
 	// Every test signs in from the same IP; the real limit is unit-tested.
 	AUTH_LINKS_PER_IP: '1000',
 	OUTBOX_DIR: E2E.outbox,
@@ -42,8 +54,8 @@ const env = {
 	AGE_CHECK_COUNTRIES: 'GB',
 	PAYMENT_PROVIDER: 'mock',
 	STORAGE_DRIVER: 'local',
-	// With a key in the environment, the demo talks to the real model.
-	CHAT_PROVIDER: process.env.CHAT_API_KEY ? 'api' : 'mock'
+	CHAT_API_KEY: chat.CHAT_API_KEY || undefined,
+	CHAT_PROVIDER: chat.CHAT_API_KEY ? 'api' : 'mock'
 };
 
 function run(cmd: string, args: string[]): Promise<void> {

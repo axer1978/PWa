@@ -46,7 +46,7 @@ export const LEGAL_DOCS: Record<'terms' | 'privacy' | 'age', LegalDoc> = {
 			{
 				heading: 'What we keep',
 				body: [
-					'Your email address, to sign you in with one-time links.',
+					'A random account number, and a scrambled copy of your access code, so your plan and progress stay yours. You don’t need to give an email address. If you choose to sign in with one, we keep it.',
 					'That you confirmed you are an adult, and when. Where the law requires a check by an outside provider, also the provider’s reference number. We never receive or store identity documents or photos.',
 					'Your plan and the payment events our processor sends us. We never see or store card details.',
 					'A sign-in session (a random token, stored only as a hash).',
@@ -58,7 +58,7 @@ export const LEGAL_DOCS: Record<'terms' | 'privacy' | 'age', LegalDoc> = {
 			{
 				heading: 'AI chat',
 				body: [
-					'To write a reply, we send the recent conversation to the company that runs the AI model for us. We never send your email address or anything else that says who you are, so please don’t write it in the chat.'
+					'To write a reply, we send the recent conversation to the company that runs the AI model for us. We never send your account number or anything else that says who you are, so please don’t write it in the chat.'
 				]
 			},
 			{
@@ -86,7 +86,7 @@ export const LEGAL_DOCS: Record<'terms' | 'privacy' | 'age', LegalDoc> = {
 			{
 				heading: 'Adults only',
 				body: [
-					'All session content is for adults. Nothing beyond the public pages is shown until you have signed in and confirmed that you are 18 or older.',
+					'All session content is for adults. Nothing beyond the public pages is shown until you have confirmed that you are 18 or older.',
 					'In countries whose law requires it, an independent provider checks your age instead. We keep only the outcome, never your documents.'
 				]
 			}

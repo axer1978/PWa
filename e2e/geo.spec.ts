@@ -46,5 +46,5 @@ test.describe('geo-blocking', () => {
 test('other countries are not affected', async ({ page }) => {
 	await page.setExtraHTTPHeaders({ 'X-Country-Code': 'AA' });
 	await page.goto(`${geoURL}/login`);
-	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get back in' })).toBeVisible();
 });

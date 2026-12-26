@@ -43,10 +43,10 @@ export function contentStrings(sessionsDir: string): ContentStrings {
 	const cast = join(sessionsDir, '..', 'config', 'characters.json');
 	if (existsSync(cast)) {
 		const { characters } = JSON.parse(readFileSync(cast, 'utf8')) as {
-			characters: { tagline: string; persona: string; greeting: string }[];
+			characters: { tagline: string; persona: string; look: string; greeting: string }[];
 		};
 		for (const c of characters) {
-			for (const text of [c.tagline, c.persona, c.greeting]) add(text, 'characters.json');
+			for (const text of [c.tagline, c.persona, c.look, c.greeting]) add(text, 'characters.json');
 		}
 	}
 	return { strings: [...origin.keys()], origin };

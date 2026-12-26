@@ -11,7 +11,7 @@ export type PaymentProviderId = 'mock' | 'verotel';
 export interface CheckoutInput {
 	/** Our checkouts.id. Sent to the processor as the reference it echoes back in postbacks. */
 	checkoutId: string;
-	user: { id: string; email: string };
+	user: { id: string; email: string | null };
 	plan: Plan;
 	currency: string;
 	/** Absolute URL the processor sends the browser back to after paying. */

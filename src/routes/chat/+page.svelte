@@ -28,6 +28,9 @@
 					href={resolve('/chat/[characterId]', { characterId: c.id })}
 					realm={c.realm}
 					seed={c.id}
+					picture={c.portrait
+						? resolve('/chat/[characterId]/portrait', { characterId: c.id })
+						: null}
 					title="{c.name}, {c.age}"
 					meta={c.tagline}
 				/>

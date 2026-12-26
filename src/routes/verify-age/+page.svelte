@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import Button from '$lib/components/Button.svelte';
 	import Notice from '$lib/components/Notice.svelte';
 	import PageShell from '$lib/components/PageShell.svelte';
@@ -7,6 +8,9 @@
 	let { data, form } = $props();
 
 	let starting = $state(false);
+	let codeHref = $derived(
+		resolve('/login') + (data.next ? `?next=${encodeURIComponent(data.next)}` : '')
+	);
 	/** A start that just failed (form) takes precedence over how the last check ended (URL). */
 	let problem = $derived(form?.error ?? data.result);
 	let pending = $derived(problem === 'pending' && data.retryUrl !== null);
@@ -29,7 +33,7 @@
 	}}
 />
 
-<PageShell title="Confirm your age" signedIn>
+<PageShell title="Confirm your age" signedIn={data.signedIn}>
 	<section class="av">
 		<header>
 			{#if data.provider}
@@ -41,8 +45,8 @@
 			{:else}
 				<h1>Are you 18 or older?</h1>
 				<p class="lead">
-					Everything past this point is for adults only. If you're old enough, come in. No documents
-					needed.
+					Everything past this point is for adults only. If you're old enough, come in. No email and
+					no documents.
 				</p>
 			{/if}
 		</header>
@@ -72,7 +76,10 @@
 		{:else if rateLimited}
 			<Notice tone="error" title="Too many attempts">
 				<p>
-					You've started {data.attemptsPerHour} checks in the last hour. Wait a while, then try again.
+					{#if data.provider && data.signedIn}
+						You've started {data.attemptsPerHour} checks in the last hour.
+					{/if}
+					Wait a while, then try again.
 				</p>
 			</Notice>
 		{/if}
@@ -125,6 +132,15 @@
 			</form>
 			{#if !data.provider}<Button href="/" variant="secondary" full>No, take me back</Button>{/if}
 		</div>
+
+		{#if !data.signedIn}
+			<p class="fine">
+				By coming in you accept the
+				<a href={resolve('/legal/[doc]', { doc: 'terms' })}>terms</a>. Already paid?
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- codeHref is resolved -->
+				<a href={codeHref}>Enter your access code</a>.
+			</p>
+		{/if}
 
 		{#if data.provider && data.simulated}
 			<p class="fine">Development build: the provider is simulated, and no real check happens.</p>

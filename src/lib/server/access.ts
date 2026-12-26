@@ -8,14 +8,14 @@ export type Access =
 	| 'public'
 	/** Authorised by its own signature, not by the session (see storage/local.ts). */
 	| 'signed'
-	/** Signed in; age verification not required (account, the age-check flow). */
+	/** Has an account; age confirmation not required (account, the outside age check). */
 	| 'auth'
 	/** Signed in and age-verified: everything that can reach content. */
 	| 'verified';
 
 const RULES: ReadonlyArray<readonly [RegExp, Access]> = [
 	[/^\/$/, 'public'],
-	[/^\/(pricing|login|logout|unavailable|healthz|offline)\/?$/, 'public'],
+	[/^\/(pricing|login|logout|verify-age|unavailable|healthz|offline)\/?$/, 'public'],
 	[/^\/legal\/(terms|privacy|age)\/?$/, 'public'],
 	[/^\/auth\/verify\/?$/, 'public'],
 	// Build assets are hashed JS/CSS/fonts. adapter-node serves them before the
@@ -34,7 +34,6 @@ const RULES: ReadonlyArray<readonly [RegExp, Access]> = [
 	[/^\/media\/[a-z0-9][a-z0-9_-]{0,63}\.(opus|m4a)$/, 'signed'],
 
 	[/^\/account(\/(export|delete))?\/?$/, 'auth'],
-	[/^\/verify-age\/?$/, 'auth'],
 	[/^\/av\/(callback\/[a-z]+|mock)\/?$/, 'auth'],
 	[/^\/pay\/return\/?$/, 'auth']
 ];

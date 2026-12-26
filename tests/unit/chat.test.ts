@@ -3,6 +3,7 @@ import { exportAccount } from '../../src/lib/server/account';
 import {
 	Character,
 	getCharacters,
+	portraitFile,
 	systemPrompt,
 	type CharactersConfig
 } from '../../src/lib/server/chat/characters';
@@ -22,6 +23,7 @@ import type { Db } from '../../src/lib/server/db';
 import { chatMessages, entitlements, users } from '../../src/lib/server/db/schema';
 import { person } from '../helpers/people';
 import { createTestDb } from '../helpers/test-db';
+import { portraitRequest } from '../../scripts/lib/portrait';
 
 describe('the word check', () => {
 	it.each([
@@ -270,5 +272,21 @@ describe('a conversation', () => {
 			sendMessage(deps, a.id, lucien, 'two')
 		]);
 		expect(both.map((r) => r.kind).sort()).toEqual(['busy', 'reply']);
+	});
+});
+
+describe('portraits', () => {
+	it('asks for a clothed, invented adult, with the safe filter on', () => {
+		for (const c of getCharacters().characters) {
+			const { prompt, safe_mode } = portraitRequest(c, 1);
+			expect(safe_mode).toBe(true);
+			expect(prompt).toContain(`clearly an adult, ${c.age} years old`);
+			expect(prompt).toContain('fully clothed');
+			expect(prompt).not.toMatch(/nude|naked|lingerie|sheer|revealing/i);
+		}
+	});
+
+	it('shows the realm for a character without one', () => {
+		expect(portraitFile({ id: 'nobody' })).toBeNull();
 	});
 });

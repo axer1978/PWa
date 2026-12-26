@@ -6,5 +6,6 @@ export const routes: RouteExpectations = {
 	'/api/group/vote': { access: 'verified' },
 	'/chat': { access: 'verified' },
 	'/chat/[characterId]': { access: 'verified', paths: ['/chat/lucien'] },
+	'/chat/[characterId]/portrait': { access: 'verified', paths: ['/chat/lucien/portrait'] },
 	'/api/chat/[characterId]': { access: 'verified', paths: ['/api/chat/lucien'] }
 };

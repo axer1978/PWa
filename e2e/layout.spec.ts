@@ -6,6 +6,7 @@ const PAGES = [
 	'/',
 	'/pricing',
 	'/login',
+	'/verify-age',
 	'/legal/terms',
 	'/legal/privacy',
 	'/legal/age',
@@ -54,10 +55,10 @@ test.describe('pre-gate pages at 375px', () => {
 	});
 });
 
-test('unknown paths are gated too: signed-out visitors go to sign-in, not a 404', async ({
+test('unknown paths are gated too: new visitors go to the 18+ step, not a 404', async ({
 	page
 }) => {
 	// Default-deny also means the app never reveals which paths exist.
 	await page.goto('/legal/nope');
-	expect(page.url()).toMatch(/\/login\?next=%2Flegal%2Fnope$/);
+	expect(page.url()).toMatch(/\/verify-age\?next=%2Flegal%2Fnope$/);
 });

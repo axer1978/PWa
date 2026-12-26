@@ -9,7 +9,8 @@ export const SESSION_COOKIE = 'sid';
 /** What request handlers get to know about the signed-in user. */
 export interface SessionUser {
 	id: string;
-	email: string;
+	/** Null for the usual account, which has none. */
+	email: string | null;
 	avVerified: boolean;
 }
 

@@ -114,7 +114,12 @@ export function gateDecision(url: URL, user: SessionUser | null, page: boolean):
 	const next = encodeURIComponent(safeNext(url.pathname + url.search) ?? '/');
 	if (!user) {
 		return page
-			? { allow: false, redirectTo: `/login?next=${next}` }
+			? {
+					allow: false,
+					// New here: "I'm 18 or older" is the way in. Account and payment pages only
+					// make sense for someone coming back.
+					redirectTo: `${access === 'verified' ? '/verify-age' : '/login'}?next=${next}`
+				}
 			: { allow: false, status: 401, message: 'Sign-in required.' };
 	}
 	if (access === 'verified' && !user.avVerified) {

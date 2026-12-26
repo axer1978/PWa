@@ -21,6 +21,9 @@ Thumbs.db
 /.outbox
 /.outbox-e2e*
 
+# Portrait drafts (npm run portraits); the chosen ones are in config/portraits
+/.portraits
+
 # Test output
 /test-results
 /playwright-report

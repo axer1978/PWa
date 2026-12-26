@@ -38,7 +38,7 @@ export function returnUrls(origin: string, checkoutId: string) {
 
 export async function startCheckout(
 	db: Db,
-	user: { id: string; email: string; avVerified: boolean },
+	user: { id: string; email: string | null; avVerified: boolean },
 	planId: string,
 	ctx: CheckoutContext
 ): Promise<StartCheckoutResult> {

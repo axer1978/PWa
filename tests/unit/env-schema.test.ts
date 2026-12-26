@@ -124,9 +124,16 @@ describe('env schema', () => {
 	});
 
 	describe('email', () => {
+		it('asks nobody for an email address unless switched on', () => {
+			const { SMTP_URL: _omit, ...noSmtp } = prod;
+			expect(parseEnv(noSmtp).EMAIL_TRANSPORT).toBe('off');
+		});
+
 		it('requires SMTP_URL for the smtp transport', () => {
 			const { SMTP_URL: _s, ...rest } = base;
-			expect(issues(rest)).toEqual([expect.stringContaining('SMTP_URL')]);
+			expect(issues({ ...rest, EMAIL_TRANSPORT: 'smtp' })).toEqual([
+				expect.stringContaining('SMTP_URL')
+			]);
 		});
 
 		it('allows the file outbox only in development/test', () => {

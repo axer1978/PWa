@@ -53,18 +53,21 @@ export const envSchema = z
 		/** Read by Caddy; validated here so production can't boot without HSTS. */
 		HSTS_MAX_AGE: z.coerce.number().int().nonnegative().default(0),
 
-		// --- Email (magic links) ---
-		/** `outbox` writes messages as JSON files instead of sending (development/test only). */
-		EMAIL_TRANSPORT: z.enum(['smtp', 'outbox']).default('smtp'),
+		// --- Email sign-in (optional) ---
+		/**
+		 * off: nobody is asked for an email address; an access code is the way back in.
+		 * smtp also offers sign-in links. outbox writes them to files (development/test).
+		 */
+		EMAIL_TRANSPORT: z.enum(['off', 'smtp', 'outbox']).default('off'),
 		/** e.g. smtp://mailpit:1025 or smtps://user:pass@smtp.example.com:465 */
 		SMTP_URL: z.string().min(1).optional(),
 		/** Keep it neutral: it shows in the listener's inbox. */
 		EMAIL_FROM: z.string().min(3).default('Sign-in <no-reply@localhost>'),
 		OUTBOX_DIR: z.string().min(1).default('.outbox'),
 		MAGIC_LINK_TTL_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
-		/** Sign-in link requests allowed per IP per 15 minutes (in memory; IPs aren't stored). */
+		/** Sign-in attempts per IP per 15 minutes, and a fifth of the new visitors (in memory). */
 		AUTH_LINKS_PER_IP: z.coerce.number().int().min(1).max(10_000).default(10),
-		SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+		SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(90),
 
 		// --- Geo-blocking ---
 		/** Required in production (may be empty): which countries to block is a legal decision. */

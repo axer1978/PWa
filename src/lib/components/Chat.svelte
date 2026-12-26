@@ -15,6 +15,7 @@
 			name: string;
 			realm: RealmId;
 			greeting: string;
+			portrait: boolean;
 		};
 		lines: ChatLine[];
 		left: number;
@@ -115,7 +116,18 @@
 			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg
 			>
 		</a>
-		<div class="picture"><RoomScene realm={character.realm} seed={character.id} /></div>
+		<div class="picture">
+			{#if character.portrait}
+				<img
+					src={resolve('/chat/[characterId]/portrait', { characterId: character.id })}
+					alt=""
+					width="768"
+					height="1024"
+				/>
+			{:else}
+				<RoomScene realm={character.realm} seed={character.id} />
+			{/if}
+		</div>
 		<div class="who">
 			<h1>{character.name}</h1>
 			<p>AI character, not a real person</p>
@@ -245,6 +257,13 @@
 		aspect-ratio: 3 / 4;
 		border: 1px solid var(--color-border-strong);
 		border-radius: 999px 999px var(--radius) var(--radius);
+	}
+
+	.picture img {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
 	}
 
 	.who {

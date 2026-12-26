@@ -284,7 +284,7 @@ export function createVerotelProvider(cfg: VerotelConfig): PaymentProvider {
 				successURL: input.returnUrl,
 				declineURL: input.cancelUrl,
 				// Not signed; Verotel ignores it beyond 100 characters and asks instead.
-				email: input.user.email.length <= 100 ? input.user.email : '',
+				email: input.user.email && input.user.email.length <= 100 ? input.user.email : '',
 				...(plan.kind === 'subscription'
 					? {
 							type: 'subscription',

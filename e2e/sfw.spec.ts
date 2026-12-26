@@ -15,9 +15,10 @@ const PUBLIC = [
 	'/legal/privacy',
 	'/legal/age',
 	'/login',
+	'/verify-age',
 	'/unavailable'
 ];
-const SIGNED_IN_UNVERIFIED = ['/verify-age', '/account', ...PUBLIC];
+const SIGNED_IN_UNVERIFIED = ['/account', ...PUBLIC];
 /** Gated pages: an unverified visitor must be bounced before any content loads. */
 const GATED = ['/library', '/play/demo-free', '/play/demo-sub', '/group', '/chat', '/chat/lucien'];
 
