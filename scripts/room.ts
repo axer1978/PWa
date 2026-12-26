@@ -133,9 +133,10 @@ if (command === 'voices') {
 	mkdirSync(SCRIPTS, { recursive: true });
 	for (const part of parts) {
 		const models = { writer, guard };
-		script.set(part, await writePart(models, session, outline, character, part, script));
+		const { text, notes } = await writePart(models, session, outline, character, part, script);
+		script.set(part, text);
 		writeFileSync(path, formatScript(session, script));
-		console.log(`room: wrote "${part}"`);
+		console.log([`room: wrote "${part}"`, ...notes].join('\n      still: '));
 	}
 	console.log(`room: read ${path}, change what you like, then: npm run room -- voice ${id}`);
 } else if (command === 'voice') {

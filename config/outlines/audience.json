@@ -11,7 +11,8 @@
 		"pace": {
 			"about": "She asks whether they want her to take her time, or not to make them wait.",
 			"words": 20,
-			"quiet": 12
+			"quiet": 12,
+			"delivery": "Amused, unhurried, a real question."
 		},
 		"slow": {
 			"about": "They asked her to take her time. Her first instructions, unhurried, with long pauses. She praises them for each one followed.",
@@ -19,37 +20,45 @@
 		},
 		"fast": {
 			"about": "They asked not to wait. Her first instructions, brisk and teasing. She sets a rhythm for them to keep and makes clear it is still hers.",
-			"words": 230
+			"words": 230,
+			"delivery": "Brisk, teasing, enjoying herself. Close to the microphone."
 		},
 		"hold": {
 			"about": "She has them stop and hold still, and tell her when they can't any longer.",
 			"words": 14,
-			"quiet": 8
+			"quiet": 8,
+			"delivery": "Quiet and firm."
 		},
 		"patient": {
 			"about": "They held out the whole time without a word. She is impressed, and generous about it.",
-			"words": 120
+			"words": 120,
+			"delivery": "Warm, honestly surprised, a smile in her voice."
 		},
 		"eager": {
 			"about": "They gave in early. She is amused, not cross, and makes them earn the next part.",
-			"words": 120
+			"words": 120,
+			"delivery": "Laughing a little, not cross at all."
 		},
 		"rise": {
 			"about": "She builds it up step by step, faster and closer, brings them to the edge and has them stop just short of it.",
-			"words": 240
+			"words": 240,
+			"delivery": "Low and close, getting faster and more urgent as it goes on."
 		},
 		"last": {
 			"about": "She asks: will they ask her for it, or wait for her word?",
 			"words": 18,
-			"quiet": 10
+			"quiet": 10,
+			"delivery": "Very quiet, very close, a real question."
 		},
 		"end-ask": {
 			"about": "They ask, and ask well. She counts them down and lets them finish, then brings them back gently: breathing, warmth, thanks for their honesty, good night.",
-			"words": 230
+			"words": 230,
+			"delivery": "Urgent at first, then soft, slow and tender."
 		},
 		"end-wait": {
 			"about": "They wait for her word. She draws it out, then gives it, and is proud of them. Then she brings them back gently: breathing, warmth, good night.",
-			"words": 240
+			"words": 240,
+			"delivery": "Slow and teasing at first, then soft and tender."
 		}
 	}
 }

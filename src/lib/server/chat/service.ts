@@ -7,6 +7,7 @@ import { liveEntitlements } from '../entitlements';
 import { systemPrompt, type Character, type CharactersConfig } from './characters';
 import type { ChatModel, ModelMessage } from './model';
 import { review, screen } from './safety';
+import { undash } from './style';
 
 /** What the model gets to remember, and what is kept per character. */
 const CONTEXT = 30;
@@ -177,10 +178,12 @@ async function exchange(
 			})),
 			{ role: 'user', content: text }
 		];
-		const reply = await models.character.complete([systemPrompt(character), ...talk], {
-			maxTokens: 400,
-			temperature: 0.9
-		});
+		const reply = undash(
+			await models.character.complete([systemPrompt(character), ...talk], {
+				maxTokens: 400,
+				temperature: 0.9
+			})
+		);
 
 		// Nothing is shown or stored until both checks have passed the whole exchange.
 		// The character's words, not the listener's: this doesn't count against them.

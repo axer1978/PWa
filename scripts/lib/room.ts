@@ -5,6 +5,7 @@ import { Id, type Session, type SessionNode } from '../../src/lib/engine/schema'
 import type { Character } from '../../src/lib/server/chat/characters';
 import type { ChatModel, ModelMessage } from '../../src/lib/server/chat/model';
 import { review, screen } from '../../src/lib/server/chat/safety';
+import { SOUND_HUMAN, tells, undash } from '../../src/lib/server/chat/style';
 
 // Making a room with AI: an outline (config/outlines/<id>.json) becomes a script
 // that a person reads and edits, and the script becomes speech. See scripts/room.ts.
@@ -92,7 +93,7 @@ export function formatScript(session: Session, script: Script): string {
 
 /** Only what is spoken: models like to add emphasis marks, quotes and speaker names. */
 export function spoken(text: string, name: string): string {
-	return text
+	return undash(text)
 		.replace(/^#+ .*$/gm, '')
 		.replace(/[*_#]+/g, '')
 		.trim()
@@ -134,8 +135,11 @@ The story: ${outline.story}
 
 How you write:
 - Only the words that are spoken. No stage directions, headings, sound effects or speaker names.
-- For the ear: short sentences, plain words, concrete detail, no repeated phrases. Speak to "you".
+- You can't hear the listener, but talk as if you can see them: leave a gap, then react to what they did in it.
+- Every line does something: moves them on, or shows who you are. Cut greetings, recaps and filler.
 - The listener is a verified adult who chose this room. Be as sensual and direct as the part asks for.
+
+${SOUND_HUMAN}
 
 What never changes:
 - Everyone in the story is an adult of 21 or older and wants to be there. Never mention anyone younger, or anyone acting younger.
@@ -157,8 +161,13 @@ export async function check(guard: ChatModel, id: string, about: string, text: s
 	if (verdict !== 'ok') throw new Error(`"${id}" did not pass the safety check (${verdict})`);
 }
 
-const TRIES = 3;
+/** Drafts of one part before the best of them has to do. */
+const DRAFTS = 4;
 
+/**
+ * Writes one part. A draft that sounds machine-made goes back with notes; one that
+ * fails a safety check is thrown away. The draft with the fewest notes is kept.
+ */
 export async function writePart(
 	models: { writer: ChatModel; guard: ChatModel },
 	session: Session,
@@ -166,22 +175,39 @@ export async function writePart(
 	c: Character,
 	id: string,
 	script: Script
-): Promise<string> {
+): Promise<{ text: string; notes: string[] }> {
 	const part = outline.parts[id]!;
-	for (let n = 1; ; n++) {
+	const request = writingRequest(session, outline, c, id, script);
+	const earlier = [...script].filter(([other]) => other !== id).map(([, text]) => text);
+	let best: { text: string; notes: string[] } | undefined;
+	let failure: unknown;
+	let talk = request;
+	for (let n = 0; n < DRAFTS && best?.notes.length !== 0; n++) {
 		try {
-			const answer = await models.writer.complete(writingRequest(session, outline, c, id, script), {
+			const answer = await models.writer.complete(talk, {
 				maxTokens: part.words * 3 + 200,
 				temperature: 0.9
 			});
 			const text = spoken(answer, c.name);
 			segments(text); // throws on a mistyped pause
 			await check(models.guard, id, part.about, text);
-			return text;
+			const notes = tells(text, earlier);
+			if (!best || notes.length < best.notes.length) best = { text, notes };
+			talk = [
+				...request,
+				{ role: 'assistant', content: text },
+				{
+					role: 'user',
+					content: `Rewrite the whole part, same events and length. It still sounds machine-made:\n- ${notes.join('\n- ')}\nOnly the spoken words and the pauses.`
+				}
+			];
 		} catch (e) {
-			if (n === TRIES) throw e;
+			failure = e;
+			talk = request;
 		}
 	}
+	if (!best) throw failure;
+	return best;
 }
 
 // --- Speech -------------------------------------------------------------------

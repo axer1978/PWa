@@ -14,6 +14,7 @@ import {
 } from '../../scripts/lib/room';
 import { Session } from '../../src/lib/engine/schema';
 import { getCharacters } from '../../src/lib/server/chat/characters';
+import { tells, undash } from '../../src/lib/server/chat/style';
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const session = Session.parse(json('sessions/audience.json'));
@@ -74,13 +75,56 @@ describe('writing', () => {
 
 	it('tries again after a line that fails a check, and gives up in the end', async () => {
 		const second = run(['I am 16 years old.', 'Come in.']);
-		expect(await second.text).toBe('Come in.');
+		expect(await second.text).toEqual({ text: 'Come in.', notes: [] });
 		// The word check failed first, so the second model only read the good one.
 		expect(second.guard.complete).toHaveBeenCalledTimes(1);
 
-		const never = run(['Come in.', 'Come in.', 'Come in.'], 'other');
+		const never = run(Array(4).fill('Come in.'), 'other');
 		await expect(never.text).rejects.toThrow(/safety check \(other\)/);
-		expect(never.writer.complete).toHaveBeenCalledTimes(3);
+		expect(never.writer.complete).toHaveBeenCalledTimes(4);
+	});
+
+	it('sends machine-made lines back with notes, and keeps the best draft', async () => {
+		const bad = "It's not a game. It's a promise. Shivers down your spine.";
+		const fixed = run([bad, 'Sit. The left arm wobbles, sorry.']);
+		expect((await fixed.text).notes).toEqual([]);
+		const second = fixed.writer.complete.mock.calls[1] as unknown as [{ content: string }[]];
+		expect(second[0].at(-1)!.content).toMatch(/Shivers down[\s\S]*/);
+
+		const half = 'Shivers down your spine.';
+		const stuck = await run([bad, half, bad, bad]).text;
+		expect(stuck.text).toBe(half);
+		expect(stuck.notes).toHaveLength(1);
+	});
+});
+
+describe('what gives a machine away', () => {
+	const noted = (text: string, earlier?: string[]) => tells(text, earlier).join(' ');
+	it('is noticed', () => {
+		expect(noted('Come here \u2014 now.')).toMatch(/dashes/);
+		expect(noted('Not just a queen, but a judge.')).toMatch(/Not this but that/);
+		expect(noted('That is either very clever or very evasive.')).toMatch(/Not this but that/);
+		expect(noted("So you're saying yes?")).toMatch(/React/);
+		expect(noted('Silk, smoke, and stone. Warm, slow, and mine.')).toMatch(/three/);
+		expect(noted('You sit. You wait. You sit up. You sit still. You sit back.')).toMatch(
+			/start with/
+		);
+		expect(noted(Array(9).fill('Come over here to me now.').join(' '))).toMatch(/rhythm/);
+		expect(
+			noted('Put the candle on the floor, there.', ['Put the candle on the floor. Good.'])
+		).toMatch(/earlier/);
+	});
+	it('leaves ordinary speech alone', () => {
+		expect(
+			tells(
+				"You're late. No, don't apologise, I like you better out of breath. Shut the door.\n\n[pause 3]\n\nThere's a draught in here the masons never found, so come closer to the fire. Closer. That's my foot."
+			)
+		).toEqual([]);
+	});
+	it('dashes become commas, hyphens stay', () => {
+		expect(undash('Well \u2014 a half-open door - come in \u2014.')).toBe(
+			'Well, a half-open door, come in.'
+		);
 	});
 });
 
