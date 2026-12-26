@@ -5,6 +5,7 @@
 	"title": "An Audience After Midnight",
 	"summary": "The court has gone home. The queen has not. She sets the pace, and you say when. (Demo: test tones.)",
 	"realm": "court",
+	"character": "isolde",
 	"tags": ["AI voice", "Instructions", "Two paces"],
 	"access": "paid",
 	"start": "intro",

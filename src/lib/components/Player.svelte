@@ -209,8 +209,15 @@
 
 	<div class="room">
 		<section class="stage" aria-label="Screen">
-			<div class="screen" bind:this={screen}>
-				<RoomScene realm={play.session.realm} seed={play.id} />
+			<div class="screen" class:cam={play.host} bind:this={screen}>
+				{#if play.host}
+					{@const src = resolve('/chat/[characterId]/portrait', { characterId: play.host.id })}
+					<img class="behind" {src} alt="" width="768" height="1024" />
+					<img class="host" {src} alt="" width="768" height="1024" />
+					<p class="name">{play.host.name} <span>AI character</span></p>
+				{:else}
+					<RoomScene realm={play.session.realm} seed={play.id} />
+				{/if}
 				<p class="status" class:on={status === 'playing'} role="status">{MESSAGE[status]}</p>
 				{#if status === 'loading'}
 					<span class="center"><Leader /></span>
@@ -221,7 +228,7 @@
 					{#each BARS as weight, i (i)}<span style:--weight={weight}></span>{/each}
 				</div>
 			</div>
-			<div class="about">
+			<div class="about" class:idle={status === 'idle'}>
 				<h1>{play.title}</h1>
 				{#if play.session.tags?.length}<p class="tags">{play.session.tags.join(' · ')}</p>{/if}
 				{#if play.summary}<p class="summary">{play.summary}</p>{/if}
@@ -392,6 +399,67 @@
 		background: var(--color-surface);
 	}
 
+	/* Someone is there: a taller picture, as on a call. */
+	.screen.cam {
+		aspect-ratio: auto;
+		/* What is left after the title, the log and the buttons. */
+		block-size: clamp(200px, 100dvh - 480px, 640px);
+	}
+
+	.host,
+	.behind {
+		position: absolute;
+		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+		object-position: 50% 12%;
+	}
+
+	/* The light on them follows the voice. */
+	.host {
+		filter: brightness(calc(0.86 + var(--level, 0) * 0.5));
+	}
+
+	.behind {
+		display: none;
+		filter: blur(24px) brightness(0.45);
+		transform: scale(1.1);
+	}
+
+	.name {
+		position: absolute;
+		inset-block-end: calc(12% + var(--space-3));
+		inset-inline-start: var(--space-2);
+		padding-inline: var(--space-1);
+		border-radius: var(--radius);
+		background: var(--color-dominant);
+		font-size: var(--text-sm);
+		line-height: var(--lh-sm);
+		font-weight: var(--weight-strong);
+	}
+
+	.name span {
+		color: var(--color-fg-muted);
+		font-weight: var(--weight-body);
+	}
+
+	.cam .bars {
+		block-size: 12%;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.host {
+			animation: breathe 7s ease-in-out infinite alternate;
+		}
+	}
+
+	@keyframes breathe {
+		to {
+			transform: scale(1.03) translateY(-0.6%);
+		}
+	}
+
 	.status {
 		position: absolute;
 		inset-block-start: var(--space-2);
@@ -493,7 +561,8 @@
 		line-height: var(--lh-sm);
 	}
 
-	.summary {
+	/* On a phone the story's opening lines make room once it starts. */
+	.about:not(.idle) .summary {
 		display: none;
 	}
 
@@ -564,8 +633,21 @@
 			border-radius: var(--radius);
 		}
 
-		.summary {
+		.about:not(.idle) .summary {
 			display: block;
+		}
+
+		.screen.cam {
+			aspect-ratio: 16 / 9;
+			block-size: auto;
+		}
+
+		.behind {
+			display: block;
+		}
+
+		.host {
+			object-fit: contain;
 		}
 
 		.panel {
@@ -601,7 +683,9 @@
 		color: var(--color-fg);
 	}
 
-	.dim :global(.scene) {
+	.dim :global(.scene),
+	.dim .host,
+	.dim .behind {
 		opacity: 0.3;
 	}
 

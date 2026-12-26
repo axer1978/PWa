@@ -1,3 +1,4 @@
+import { loadCatalog } from '../../src/lib/server/content/catalog';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportAccount } from '../../src/lib/server/account';
 import {
@@ -283,6 +284,15 @@ describe('portraits', () => {
 			expect(prompt).toContain(`clearly an adult, ${c.age} years old`);
 			expect(prompt).toContain('fully clothed');
 			expect(prompt).not.toMatch(/nude|naked|lingerie|sheer|revealing/i);
+		}
+	});
+
+	it('are there for every character a room puts on its screen', () => {
+		const rooms = loadCatalog('sessions').entries.filter((e) => e.session.character);
+		expect(rooms.length).toBeGreaterThan(0);
+		for (const { session } of rooms) {
+			expect(getCharacters().characters.map((c) => c.id)).toContain(session.character);
+			expect(portraitFile({ id: session.character! })).not.toBeNull();
 		}
 	});
 

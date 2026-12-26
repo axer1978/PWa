@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PlayPageSession } from '$lib/player/api-types';
 import { plansFor } from '$lib/server/config/plan-view';
 import { getPlans } from '$lib/server/config/plans';
+import { getCharacters, portraitFile } from '$lib/server/chat/characters';
 import { getCatalog } from '$lib/server/content/catalog';
 import { getDb } from '$lib/server/db';
 import { canPlay } from '$lib/server/entitlements';
@@ -26,13 +27,15 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			plans: plansFor(entry.id, getPlans())
 		};
 	}
+	const who = getCharacters().characters.find((c) => c.id === entry.session.character);
+	const host = who && portraitFile(who) ? { id: who.id, name: who.name } : null;
 	const [progress, rooms] = await Promise.all([
 		loadProgress(db, user.id, entry),
 		roomCards(db, user.id)
 	]);
 	return {
 		access: 'granted' as const,
-		play: { ...about, session: entry.session } satisfies PlayPageSession,
+		play: { ...about, session: entry.session, host } satisfies PlayPageSession,
 		progress,
 		endings: rooms.find((r) => r.id === entry.id)?.endings.found ?? [],
 		more: rooms.filter((r) => r.id !== entry.id).slice(0, 6)

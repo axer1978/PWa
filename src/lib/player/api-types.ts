@@ -46,4 +46,6 @@ export interface PlayPageSession {
 	title: string;
 	summary: string | null;
 	session: Session;
+	/** Who speaks, when the room has a character with a portrait. */
+	host: { id: string; name: string } | null;
 }

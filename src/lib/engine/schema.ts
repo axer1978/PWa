@@ -152,6 +152,8 @@ export const Session = z.strictObject({
 	summary: z.string().max(280).optional(),
 	/** The setting it belongs to, which decides its picture. */
 	realm: z.enum(REALM_IDS).default('court'),
+	/** Who speaks, from config/characters.json: their portrait is on the screen. */
+	character: Id.optional(),
 	/** Shown on the room's page and used as filters. Content, so never shown before the age gate. */
 	tags: z.array(z.string().min(1).max(24)).max(6).optional(),
 	/** `paid` sessions are unlocked by a subscription, or by a pack that lists them (config/plans.json). */
