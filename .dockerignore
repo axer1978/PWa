@@ -10,6 +10,9 @@ build
 .env.*
 !.env.example
 content/audio
+content/scripts
+.rooms
+.portraits
 data/geoip
 backups
 test-results

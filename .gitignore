@@ -24,6 +24,10 @@ Thumbs.db
 # Portrait drafts (npm run portraits); the chosen ones are in config/portraits
 /.portraits
 
+# Room scripts and bought speech (npm run room)
+/content/scripts
+/.rooms
+
 # Test output
 /test-results
 /playwright-report

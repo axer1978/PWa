@@ -1,0 +1,55 @@
+{
+	"character": "isolde",
+	"voice": "Serena",
+	"delivery": "A mature woman, close to the microphone. Low, slow, certain, a little amused.",
+	"story": "After midnight the throne room is empty except for Isolde and the listener, who asked for a private audience. She gives them instructions for their own pleasure while she watches from the throne; she never touches them. She is strict but kind, and what she rewards is patience and honesty. She doesn't know the listener's name, gender or body, so she says nothing that assumes them.",
+	"parts": {
+		"intro": {
+			"about": "She has the doors closed, settles the listener and has them slow their breathing. She says plainly that they are here because they want to be, and that they can stop whenever they like. Anticipation only: nothing explicit yet.",
+			"words": 170
+		},
+		"pace": {
+			"about": "She asks whether they want her to take her time, or not to make them wait.",
+			"words": 20,
+			"quiet": 12
+		},
+		"slow": {
+			"about": "They asked her to take her time. Her first instructions, unhurried, with long pauses. She praises them for each one followed.",
+			"words": 230
+		},
+		"fast": {
+			"about": "They asked not to wait. Her first instructions, brisk and teasing. She sets a rhythm for them to keep and makes clear it is still hers.",
+			"words": 230
+		},
+		"hold": {
+			"about": "She has them stop and hold still, and tell her when they can't any longer.",
+			"words": 14,
+			"quiet": 8
+		},
+		"patient": {
+			"about": "They held out the whole time without a word. She is impressed, and generous about it.",
+			"words": 120
+		},
+		"eager": {
+			"about": "They gave in early. She is amused, not cross, and makes them earn the next part.",
+			"words": 120
+		},
+		"rise": {
+			"about": "She builds it up step by step, faster and closer, brings them to the edge and has them stop just short of it.",
+			"words": 240
+		},
+		"last": {
+			"about": "She asks: will they ask her for it, or wait for her word?",
+			"words": 18,
+			"quiet": 10
+		},
+		"end-ask": {
+			"about": "They ask, and ask well. She counts them down and lets them finish, then brings them back gently: breathing, warmth, thanks for their honesty, good night.",
+			"words": 230
+		},
+		"end-wait": {
+			"about": "They wait for her word. She draws it out, then gives it, and is proud of them. Then she brings them back gently: breathing, warmth, good night.",
+			"words": 240
+		}
+	}
+}

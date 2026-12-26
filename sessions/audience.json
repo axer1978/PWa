@@ -1,0 +1,47 @@
+{
+	"$schema": "./session.schema.json",
+	"id": "audience",
+	"version": 1,
+	"title": "An Audience After Midnight",
+	"summary": "The court has gone home. The queen has not. She sets the pace, and you say when. (Demo: test tones.)",
+	"realm": "court",
+	"tags": ["AI voice", "Instructions", "Two paces"],
+	"access": "paid",
+	"start": "intro",
+	"nodes": [
+		{ "id": "intro", "type": "play", "clipId": "audience-intro", "next": "pace" },
+		{
+			"id": "pace",
+			"type": "choice",
+			"clipId": "audience-pace",
+			"options": [
+				{ "label": "Take your time with me", "target": "slow" },
+				{ "label": "Don't make me wait", "target": "fast" }
+			]
+		},
+		{ "id": "slow", "type": "play", "clipId": "audience-slow", "next": "hold" },
+		{ "id": "fast", "type": "play", "clipId": "audience-fast", "next": "hold" },
+		{
+			"id": "hold",
+			"type": "timer",
+			"clipId": "audience-hold",
+			"timeoutMs": 30000,
+			"defaultTarget": "patient",
+			"next": "eager"
+		},
+		{ "id": "patient", "type": "play", "clipId": "audience-patient", "next": "rise" },
+		{ "id": "eager", "type": "play", "clipId": "audience-eager", "next": "rise" },
+		{ "id": "rise", "type": "play", "clipId": "audience-rise", "next": "last" },
+		{
+			"id": "last",
+			"type": "choice",
+			"clipId": "audience-last",
+			"options": [
+				{ "label": "Ask her", "target": "end-ask" },
+				{ "label": "Wait for her word", "target": "end-wait" }
+			]
+		},
+		{ "id": "end-ask", "type": "end", "clipId": "audience-end-ask" },
+		{ "id": "end-wait", "type": "end", "clipId": "audience-end-wait" }
+	]
+}

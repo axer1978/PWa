@@ -27,6 +27,7 @@
 		"audio:placeholder": "bash scripts/make-placeholder-audio.sh",
 		"group:lengths": "tsx scripts/clip-lengths.ts",
 		"portraits": "tsx scripts/portraits.ts",
+		"room": "tsx scripts/room.ts",
 		"demo": "tsx scripts/e2e-server.ts --demo",
 		"check:sfw": "tsx scripts/check-sfw.ts"
 	},
