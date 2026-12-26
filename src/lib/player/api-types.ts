@@ -2,6 +2,7 @@
 // Shared types only: no runtime code, nothing server-only.
 
 import type { Session, StateValue } from '../engine/schema';
+import type { Look } from '../looks';
 
 export type ClipFormat = 'opus' | 'm4a';
 export const CLIP_FORMATS: readonly ClipFormat[] = ['opus', 'm4a'];
@@ -21,6 +22,16 @@ export interface ClipUrlsResponse {
 	/** Epoch seconds. Request a fresh set before this (the player refreshes at ~80%). */
 	expiresAt: number;
 	clips: Record<string, ClipUrls>;
+	/** What is said in those clips, for the ones that have words. */
+	words?: Record<string, Words>;
+}
+
+/** One line of speech: from and to, in milliseconds, and its text. */
+export type WordsLine = [from: number, to: number, text: string];
+export interface Words {
+	/** The clip's length: a repeating clip starts its words again. */
+	ms: number;
+	lines: WordsLine[];
 }
 
 /** GET/PUT /api/play/[sessionId]/progress */
@@ -47,5 +58,5 @@ export interface PlayPageSession {
 	summary: string | null;
 	session: Session;
 	/** Who speaks, when the room has a character with a portrait. */
-	host: { id: string; name: string } | null;
+	host: { id: string; name: string; looks: Look[] } | null;
 }

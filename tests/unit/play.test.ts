@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { eq } from 'drizzle-orm';
@@ -7,10 +7,11 @@ import type { ClipUrlsResponse } from '../../src/lib/player/api-types';
 import { loadCatalog } from '../../src/lib/server/content/catalog';
 import type { Db } from '../../src/lib/server/db';
 import { entitlements, users } from '../../src/lib/server/db/schema';
-import { clipUrlsResponse } from '../../src/lib/server/play/clips';
+import { clipUrlsResponse, type ClipDeps } from '../../src/lib/server/play/clips';
 import { serveMedia } from '../../src/lib/server/play/media';
 import { progressGetResponse, progressPutResponse } from '../../src/lib/server/play/progress';
 import { parseRange } from '../../src/lib/server/play/range';
+import { captionsDir, clipWords } from '../../src/lib/server/play/words';
 import { createRateLimiter } from '../../src/lib/server/rate-limit';
 import { createLocalStorage, mediaKey } from '../../src/lib/server/storage/local';
 import { person } from '../helpers/people';
@@ -45,6 +46,29 @@ describe('clip links', () => {
 		sessionId: string,
 		node: string | null
 	) => (await clipUrlsResponse(deps(), { user, sessionId, node })).status;
+
+	it('bring the words of those clips along, and only for people who may play', async () => {
+		const verified = await person(db, 'w@example.com', true);
+		const words: ClipDeps['words'] = async (id) =>
+			id.endsWith('-intro') ? { ms: 900, lines: [[0, 900, `Hello from ${id}.`]] } : null;
+		const ask = (sessionId: string) =>
+			clipUrlsResponse({ ...deps(), words }, { user: verified, sessionId, node: 'intro' });
+		const free = (await (await ask('demo-free')).json()) as ClipUrlsResponse;
+		expect(Object.keys(free.words!)).toEqual(['demo-free-intro']);
+		const paid = await ask('demo-sub');
+		expect(paid.status).toBe(402);
+		expect(await paid.text()).not.toContain('Hello');
+	});
+
+	it("find a clip's words next to the audio, or none", async () => {
+		const root = mkdtempSync(join(tmpdir(), 'words-'));
+		const audio = join(root, 'audio');
+		mkdirSync(captionsDir(audio));
+		writeFileSync(join(captionsDir(audio), 'a.json'), '{"ms":5,"lines":[]}');
+		expect(await clipWords(audio, 'a')).toEqual({ ms: 5, lines: [] });
+		expect(await clipWords(audio, 'b')).toBeNull();
+		rmSync(root, { recursive: true });
+	});
 
 	it('need sign-in, the age check and a plan, in that order', async () => {
 		const plain = await person(db, 'a@example.com');

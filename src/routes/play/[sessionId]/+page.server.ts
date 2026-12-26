@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { LOOKS } from '$lib/looks';
 import type { PlayPageSession } from '$lib/player/api-types';
 import { plansFor } from '$lib/server/config/plan-view';
 import { getPlans } from '$lib/server/config/plans';
@@ -28,7 +29,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		};
 	}
 	const who = getCharacters().characters.find((c) => c.id === entry.session.character);
-	const host = who && portraitFile(who) ? { id: who.id, name: who.name } : null;
+	const host =
+		who && portraitFile(who)
+			? { id: who.id, name: who.name, looks: LOOKS.filter((l) => portraitFile(who, l)) }
+			: null;
 	const [progress, rooms] = await Promise.all([
 		loadProgress(db, user.id, entry),
 		roomCards(db, user.id)

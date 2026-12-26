@@ -24,7 +24,8 @@ import type { Db } from '../../src/lib/server/db';
 import { chatMessages, entitlements, users } from '../../src/lib/server/db/schema';
 import { person } from '../helpers/people';
 import { createTestDb } from '../helpers/test-db';
-import { portraitRequest } from '../../scripts/lib/portrait';
+import { moodRequest, portraitRequest } from '../../scripts/lib/portrait';
+import { LOOKS } from '../../src/lib/looks';
 
 describe('the word check', () => {
 	it.each([
@@ -293,6 +294,15 @@ describe('portraits', () => {
 		for (const { session } of rooms) {
 			expect(getCharacters().characters.map((c) => c.id)).toContain(session.character);
 			expect(portraitFile({ id: session.character! })).not.toBeNull();
+		}
+	});
+
+	it('keeps the clothes and the age when only the mood changes', () => {
+		for (const look of LOOKS) {
+			const { prompt, safe_mode } = moodRequest({ age: 32 }, look, new Uint8Array());
+			expect(safe_mode).toBe(true);
+			expect(prompt).toContain('Fully clothed');
+			expect(prompt).toContain('clearly an adult, 32 years old');
 		}
 	});
 

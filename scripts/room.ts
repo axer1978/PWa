@@ -4,6 +4,7 @@
 //   npm run room -- write audience         writes content/scripts/audience.md
 //   npm run room -- write audience slow    writes only that part again
 //   npm run room -- voice audience         turns the script into the room's audio
+//   npm run room -- voice audience slow    only that part
 //
 // Read and edit the script between "write" and "voice". Both send every part through
 // the chat's safety checks. Needs CHAT_API_KEY in .env (Venice) and ffmpeg (on Windows
@@ -16,7 +17,9 @@ import { parseArgs, parseEnv } from 'node:util';
 import { getCharacters } from '../src/lib/server/chat/characters';
 import { apiModel } from '../src/lib/server/chat/model';
 import { validateSessionFile } from '../src/lib/server/content/session-files';
+import { captionsDir } from '../src/lib/server/play/words';
 import { m4aLengthMs } from './lib/m4a';
+import { mp3LengthMs } from './lib/mp3';
 import {
 	check,
 	formatScript,
@@ -26,6 +29,7 @@ import {
 	requestKey,
 	segments,
 	speechRequest,
+	timeWords,
 	USD_PER_CHARACTER,
 	VOICES,
 	writePart
@@ -141,7 +145,8 @@ if (command === 'voices') {
 	console.log(`room: read ${path}, change what you like, then: npm run room -- voice ${id}`);
 } else if (command === 'voice') {
 	const { session, outline, script } = room(id);
-	const parts = session.nodes.map((node) => {
+	const chosen = session.nodes.filter((n) => !only.length || only.includes(n.id));
+	const parts = chosen.map((node) => {
 		const text = script.get(node.id);
 		if (!text) throw new Error(`the script has no "${node.id}" yet: npm run room -- write ${id}`);
 		const part = outline.parts[node.id]!;
@@ -154,15 +159,23 @@ if (command === 'voices') {
 	// Again, because people edit scripts. Everything is checked before anything is bought.
 	for (const { node, part, text } of parts) await check(guard, node.id, part.about, text);
 	mkdirSync(CLIPS, { recursive: true });
+	mkdirSync(captionsDir(CLIPS), { recursive: true });
 	for (const { node, part, pieces } of parts) {
 		const ready: Parameters<typeof joinArgs>[0] = [];
-		for (const p of pieces) ready.push('input' in p ? { file: await say(p) } : p);
+		const timed: Parameters<typeof timeWords>[0] = [];
+		for (const p of pieces) {
+			const file = 'input' in p && (await say(p));
+			ready.push(file ? { file } : (p as { pause: number }));
+			timed.push('input' in p ? { say: p.input, ms: mp3LengthMs(readFileSync(speechFile(p))) } : p);
+		}
 		const temp = `${SPEECH}/${node.clipId}`;
 		ffmpeg(joinArgs(ready, part.quiet, temp));
 		for (const type of ['opus', 'm4a']) {
 			writeFileSync(join(CLIPS, `${node.clipId}.${type}`), readFileSync(`${temp}.${type}`));
 		}
 		const ms = m4aLengthMs(readFileSync(`${temp}.m4a`));
+		const words = JSON.stringify(timeWords(timed, ms, part.quiet));
+		writeFileSync(join(captionsDir(CLIPS), `${node.clipId}.json`), words);
 		const long = ms > LONGEST_MS ? ' (over three minutes: split this part)' : '';
 		console.log(`room: ${node.clipId} ${Math.round(ms / 1000)} s${long}`);
 	}

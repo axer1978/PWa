@@ -3,6 +3,7 @@ import { getDb } from '$lib/server/db';
 import { getEnv } from '$lib/server/env';
 import { clipUrlsResponse } from '$lib/server/play/clips';
 import { clipRequests } from '$lib/server/play/limits';
+import { clipWords } from '$lib/server/play/words';
 import { getStorage } from '$lib/server/storage';
 import type { RequestHandler } from './$types';
 
@@ -15,7 +16,8 @@ export const GET: RequestHandler = ({ params, url, locals }) => {
 			catalog: getCatalog(),
 			storage: getStorage(env),
 			ttlSeconds: env.MEDIA_URL_TTL_SECONDS,
-			limiter: clipRequests
+			limiter: clipRequests,
+			words: (clipId) => clipWords(env.MEDIA_DIR, clipId)
 		},
 		{ user: locals.user, sessionId: params.sessionId, node: url.searchParams.get('node') }
 	);

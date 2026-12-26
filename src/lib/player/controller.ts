@@ -10,7 +10,7 @@ import {
 } from '../engine/graph';
 import type { Session, SessionNode } from '../engine/schema';
 import { mimeOf, PlayApiError, type PlayApi } from './api';
-import type { ClipUrls, ClipUrlsResponse } from './api-types';
+import type { ClipUrls, ClipUrlsResponse, Words } from './api-types';
 import type { AudioOutput } from './output';
 
 // Runs a session: engine state + audio output + clip loading. No DOM and no
@@ -61,6 +61,9 @@ export class PlayerController {
 	#nextOutput = 0;
 	#urlRequest: { nodeId: string; response: Promise<ClipUrlsResponse> } | null = null;
 	#urls = new Map<string, { urls: ClipUrls; expiresAt: number }>();
+	#words = new Map<string, Words>();
+	/** The output's clock when the current clip began. */
+	#began = 0;
 	#loading = new Map<string, Promise<void>>();
 	/** Changes on every node, so work started for an earlier node can tell it's stale. */
 	#visit = 0;
@@ -89,6 +92,16 @@ export class PlayerController {
 	/** Loudness right now, 0 to 1; 0 while nothing plays or it can't be measured. */
 	level(): number {
 		return this.#status === 'playing' ? (this.#output?.level?.() ?? 0) : 0;
+	}
+
+	/** What is being said right now, or null in a pause or a clip without words. */
+	line(): string | null {
+		const words = this.#words.get(this.view.node.clipId);
+		if (!words || !this.#output || (this.#status !== 'playing' && this.#status !== 'paused')) {
+			return null;
+		}
+		const at = (this.#output.now() - this.#began) % words.ms;
+		return words.lines.find(([from, to]) => at >= from && at < to)?.[2] ?? null;
 	}
 
 	/** Starts from the current position, or from the beginning. Call from a tap. */
@@ -203,6 +216,7 @@ export class PlayerController {
 		if (visit !== this.#visit || this.#disposed) return;
 
 		const output = this.#output!;
+		this.#began = output.now();
 		output.play(node.clipId, {
 			loop: LOOPING.has(node.type),
 			onEnded: () => {
@@ -290,6 +304,7 @@ export class PlayerController {
 		for (const [id, urls] of Object.entries(res.clips)) {
 			this.#urls.set(id, { urls, expiresAt: res.expiresAt * 1000 });
 		}
+		for (const [id, words] of Object.entries(res.words ?? {})) this.#words.set(id, words);
 		const urls = res.clips[clipId];
 		if (!urls) throw new Error('no link issued for this clip');
 		return urls;

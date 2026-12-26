@@ -33,6 +33,9 @@
 	let view = $state.raw<PlayerView | null>(null);
 	let remaining = $state<number | null>(null);
 	let dim = $state(false);
+	/** What the character is saying, shown on the picture while `reading` is on. */
+	let line = $state<string | null>(null);
+	let reading = $state(true);
 	// svelte-ignore state_referenced_locally
 	let found = $state(endings);
 	let screen: HTMLElement;
@@ -94,6 +97,7 @@
 
 	let status = $derived(view?.status ?? 'idle');
 	let node = $derived(view?.node ?? play.session.nodes.find((n) => n.id === play.session.start)!);
+	let look = $derived(play.host?.looks.find((l) => l === node.look));
 	let active = $derived(status === 'playing' || status === 'paused');
 	let allEndings = $derived(play.session.nodes.filter((n) => n.type === 'end').length);
 	let hidden = $derived(allEndings - found.length);
@@ -163,6 +167,13 @@
 		};
 	});
 
+	$effect(() => {
+		if (status !== 'playing') return;
+		line = controller?.line() ?? null;
+		const timer = setInterval(() => (line = controller?.line() ?? null), 100);
+		return () => clearInterval(timer);
+	});
+
 	/** Uneven bars look like a meter, not a loading animation. */
 	const BARS = Array.from({ length: 32 }, (_, i) => 0.35 + 0.65 * Math.abs(Math.sin(i * 2.4)));
 
@@ -202,9 +213,21 @@
 			>
 			All rooms
 		</a>
-		<button type="button" class="toggle" aria-pressed={dim} onclick={() => (dim = !dim)}>
-			Dim screen
-		</button>
+		<div class="toggles">
+			{#if play.host}
+				<button
+					type="button"
+					class="toggle"
+					aria-pressed={reading}
+					onclick={() => (reading = !reading)}
+				>
+					Words
+				</button>
+			{/if}
+			<button type="button" class="toggle" aria-pressed={dim} onclick={() => (dim = !dim)}>
+				Dim screen
+			</button>
+		</div>
 	</header>
 
 	<div class="room">
@@ -214,6 +237,18 @@
 					{@const src = resolve('/chat/[characterId]/portrait', { characterId: play.host.id })}
 					<img class="behind" {src} alt="" width="768" height="1024" />
 					<img class="host" {src} alt="" width="768" height="1024" />
+					<!-- All there from the start, so a change of mood is a fade and not a wait. -->
+					{#each play.host.looks as l (l)}
+						<img
+							class="host mood"
+							class:shown={l === look}
+							src="{src}?look={l}"
+							alt=""
+							width="768"
+							height="1024"
+						/>
+					{/each}
+					{#if line && reading && active}<p class="words">{line}</p>{/if}
 					<p class="name">{play.host.name} <span>AI character</span></p>
 				{:else}
 					<RoomScene realm={play.session.realm} seed={play.id} />
@@ -364,11 +399,17 @@
 	}
 
 	.toggle {
-		padding-inline: var(--space-2);
+		padding-inline: var(--space-1);
+		white-space: nowrap;
 		border: 1px solid transparent;
 		border-radius: var(--radius);
 		background: none;
 		cursor: pointer;
+	}
+
+	.toggles {
+		display: flex;
+		gap: var(--space-1);
 	}
 
 	.toggle[aria-pressed='true'] {
@@ -427,9 +468,32 @@
 		transform: scale(1.1);
 	}
 
+	.mood {
+		opacity: 0;
+		transition: opacity var(--dur-slow) var(--ease);
+	}
+
+	.mood.shown {
+		opacity: 1;
+	}
+
+	.words {
+		position: absolute;
+		inset-inline: var(--space-2);
+		inset-block-end: calc(12% + var(--space-3));
+		inline-size: fit-content;
+		max-inline-size: 48ch;
+		margin-inline: auto;
+		padding: var(--space-1) var(--space-2);
+		border-radius: var(--radius);
+		background: var(--color-dominant);
+		text-align: center;
+		text-wrap: balance;
+	}
+
 	.name {
 		position: absolute;
-		inset-block-end: calc(12% + var(--space-3));
+		inset-block-start: var(--space-2);
 		inset-inline-start: var(--space-2);
 		padding-inline: var(--space-1);
 		border-radius: var(--radius);
@@ -442,6 +506,11 @@
 	.name span {
 		color: var(--color-fg-muted);
 		font-weight: var(--weight-body);
+	}
+
+	/* Under the name. */
+	.cam .status {
+		inset-block-start: calc(var(--space-2) + var(--space-4));
 	}
 
 	.cam .bars {
@@ -617,6 +686,18 @@
 		gap: var(--space-2);
 		padding-block-start: var(--space-3);
 		border-block-start: 1px solid var(--color-border);
+	}
+
+	/* A short phone: the words take the meter's place, below the face. */
+	@media (max-width: 999px) and (max-height: 740px) {
+		.cam .bars {
+			display: none;
+		}
+
+		.words {
+			inset-block-end: var(--space-1);
+			padding-block: 0;
+		}
 	}
 
 	@media (min-width: 1000px) {

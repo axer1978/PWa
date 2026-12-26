@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { edgeTargets, outgoingEdges } from '../../src/lib/engine/graph';
 import { Id, type Session, type SessionNode } from '../../src/lib/engine/schema';
+import type { Words, WordsLine } from '../../src/lib/player/api-types';
 import type { Character } from '../../src/lib/server/chat/characters';
 import type { ChatModel, ModelMessage } from '../../src/lib/server/chat/model';
 import { review, screen } from '../../src/lib/server/chat/safety';
@@ -248,6 +249,56 @@ export function speechRequest(say: string, voice: string, delivery: string) {
 /** Speech is kept under this name, so nothing is paid for twice. */
 export const requestKey = (request: object) =>
 	createHash('sha256').update(JSON.stringify(request)).digest('hex').slice(0, 24);
+
+/** Longest line on the screen: three rows on a phone. */
+const LINE = 110;
+
+/** Whole sentences where they fit, otherwise broken at a comma or a space. */
+export function screenLines(say: string): string[] {
+	const out: string[] = [];
+	for (let rest of say.split(/(?<=[.!?\u2026]["\u201d']?)\s+/)) {
+		while (rest.length > LINE) {
+			const head = rest.slice(0, LINE);
+			const comma = head.lastIndexOf(', ');
+			const cut = comma > LINE / 3 ? comma + 1 : head.lastIndexOf(' ');
+			if (cut < 1) break;
+			out.push(rest.slice(0, cut).trim());
+			rest = rest.slice(cut).trim();
+		}
+		if (rest) out.push(rest);
+	}
+	return out;
+}
+
+/**
+ * Times the words: speech is measured, and shared out over its lines by length. The
+ * files run a little longer than they sound, so the clip's own length sets the scale.
+ */
+export function timeWords(
+	pieces: ({ say: string; ms: number } | { pause: number })[],
+	ms: number,
+	quiet = 0
+): Words {
+	const silent = pieces.reduce((sum, p) => sum + ('pause' in p ? p.pause : 0), quiet) * 1000;
+	const measured = pieces.reduce((sum, p) => sum + ('ms' in p ? p.ms : 0), 0);
+	const scale = (ms - silent) / measured;
+	const lines: WordsLine[] = [];
+	let at = 0;
+	for (const p of pieces) {
+		if ('pause' in p) {
+			at += p.pause * 1000;
+			continue;
+		}
+		const texts = screenLines(p.say);
+		const all = texts.reduce((sum, t) => sum + t.length, 0);
+		for (const text of texts) {
+			const to = at + (p.ms * scale * text.length) / all;
+			lines.push([Math.round(at), Math.round(to), text]);
+			at = to;
+		}
+	}
+	return { ms, lines };
+}
 
 /** One ffmpeg run: speech and silence joined, evened out, and written as both formats. */
 export function joinArgs(

@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { adjacentNodeIds, getNode, type Graph } from '../../engine/graph';
 import { Id } from '../../engine/schema';
-import type { ClipFormat, ClipUrls, ClipUrlsResponse } from '../../player/api-types';
+import type { ClipFormat, ClipUrls, ClipUrlsResponse, Words } from '../../player/api-types';
 import type { SessionUser } from '../auth/session';
 import type { Catalog } from '../content/catalog';
 import type { Db } from '../db';
@@ -23,6 +23,8 @@ export interface ClipDeps {
 	storage: StorageAdapter;
 	ttlSeconds: number;
 	limiter: RateLimiter;
+	/** What is said in a clip, if anything. */
+	words?: (clipId: string) => Promise<Words | null>;
 	now?: () => Date;
 }
 
@@ -58,10 +60,15 @@ export async function clipUrlsResponse(
 	// Checked after the entitlement, so a paid session's node ids can't be probed.
 	if (!grant.entry.graph.nodes.has(nodeId)) return playError('not_found');
 
-	const body = issueClipUrls(deps.storage, clipsAround(grant.entry.graph, nodeId), {
+	const clipIds = clipsAround(grant.entry.graph, nodeId);
+	const body = issueClipUrls(deps.storage, clipIds, {
 		userId: grant.user.id,
 		ttlSeconds: deps.ttlSeconds,
 		now: deps.now?.() ?? new Date()
 	});
+	const words = await Promise.all(
+		clipIds.map(async (id) => [id, (await deps.words?.(id)) ?? null] as const)
+	);
+	body.words = Object.fromEntries(words.filter((w): w is [string, Words] => w[1] !== null));
 	return json(body, { headers: NO_STORE });
 }

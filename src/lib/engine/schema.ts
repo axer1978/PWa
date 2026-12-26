@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LOOKS } from '../looks';
 import { REALM_IDS } from '../realms';
 
 // Session graph schema. Shared by the server, the player and the validator, so
@@ -77,11 +78,15 @@ export const Option = z.strictObject({
 
 const TimeoutMs = z.int().min(1000).max(600_000);
 
+/** The character's picture while this part plays; the plain portrait without it. */
+const Look = z.enum(LOOKS).optional();
+
 /** Plays its clip once, then follows `next`. */
 export const PlayNode = z.strictObject({
 	id: Id,
 	type: z.literal('play'),
 	clipId: ClipId,
+	look: Look,
 	next: Edge.optional()
 });
 
@@ -94,6 +99,7 @@ export const ChoiceNode = z
 		id: Id,
 		type: z.literal('choice'),
 		clipId: ClipId,
+		look: Look,
 		options: z.array(Option).min(2).max(3),
 		timeoutMs: TimeoutMs.optional(),
 		defaultTarget: Edge.optional()
@@ -116,6 +122,7 @@ export const TimerNode = z.strictObject({
 	id: Id,
 	type: z.literal('timer'),
 	clipId: ClipId,
+	look: Look,
 	timeoutMs: TimeoutMs,
 	defaultTarget: Edge,
 	next: Edge.optional()
@@ -126,6 +133,7 @@ export const LoopNode = z.strictObject({
 	id: Id,
 	type: z.literal('loop'),
 	clipId: ClipId,
+	look: Look,
 	next: Edge.optional()
 });
 
@@ -133,7 +141,8 @@ export const LoopNode = z.strictObject({
 export const EndNode = z.strictObject({
 	id: Id,
 	type: z.literal('end'),
-	clipId: ClipId
+	clipId: ClipId,
+	look: Look
 });
 
 export const SessionNode = z.discriminatedUnion('type', [

@@ -1,3 +1,4 @@
+import { mp3LengthMs } from '../../scripts/lib/mp3';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -6,11 +7,13 @@ import {
 	parseScript,
 	readOutline,
 	requestKey,
+	screenLines,
 	segments,
 	speechRequest,
 	spoken,
 	writePart,
-	writingRequest
+	writingRequest,
+	timeWords
 } from '../../scripts/lib/room';
 import { Session } from '../../src/lib/engine/schema';
 import { getCharacters } from '../../src/lib/server/chat/characters';
@@ -160,5 +163,35 @@ describe('speech', () => {
 		expect(args.filter((a) => a === '-i')).toHaveLength(4);
 		expect(args.join(' ')).toContain('concat=n=4');
 		expect(args).toEqual(expect.arrayContaining(['out/x.opus', 'out/x.m4a']));
+	});
+});
+
+describe('the words on the screen', () => {
+	it('breaks speech into lines that fit, without losing a word', () => {
+		const say = `Come in. ${'Sit where I can see you, and take your time with it. '.repeat(2)}${'word '.repeat(60)}end.`;
+		const lines = screenLines(say);
+		expect(lines[0]).toBe('Come in.');
+		expect(lines.every((l) => l.length <= 110)).toBe(true);
+		expect(lines.join(' ')).toBe(say);
+	});
+
+	it('times lines inside the speech, to the length of the clip, and leaves pauses empty', () => {
+		const pieces = [{ say: 'One. Four.', ms: 910 }, { pause: 2 }, { say: 'Two.', ms: 490 }];
+		const { ms, lines } = timeWords(pieces, 7260, 4); // 1400 ms of files, 1260 ms of sound
+		expect(ms).toBe(7260);
+		expect(lines).toEqual([
+			[0, 364, 'One.'],
+			[364, 819, 'Four.'],
+			[2819, 3260, 'Two.']
+		]);
+	});
+
+	it('measures an MP3 by its frames, past the tag', () => {
+		// MPEG 2, layer III, 64 kbit/s, 24 kHz: 192 bytes and 24 ms a frame.
+		const frame = Buffer.alloc(192);
+		frame.set([0xff, 0xf3, 0x84, 0xc0]);
+		const tag = Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 2, 0xff, 0xff]);
+		expect(mp3LengthMs(Buffer.concat([tag, ...Array(50).fill(frame)]))).toBeCloseTo(1200);
+		expect(() => mp3LengthMs(Buffer.from('not sound'))).toThrow('not an MP3');
 	});
 });

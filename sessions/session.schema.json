@@ -101,6 +101,17 @@
 								"type": "string",
 								"pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
 							},
+							"look": {
+								"type": "string",
+								"enum": [
+									"amused",
+									"stern",
+									"close",
+									"listening",
+									"warm",
+									"proud"
+								]
+							},
 							"next": {
 								"anyOf": [
 									{
@@ -236,6 +247,17 @@
 							"clipId": {
 								"type": "string",
 								"pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+							},
+							"look": {
+								"type": "string",
+								"enum": [
+									"amused",
+									"stern",
+									"close",
+									"listening",
+									"warm",
+									"proud"
+								]
 							},
 							"options": {
 								"minItems": 2,
@@ -533,6 +555,17 @@
 								"type": "string",
 								"pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
 							},
+							"look": {
+								"type": "string",
+								"enum": [
+									"amused",
+									"stern",
+									"close",
+									"listening",
+									"warm",
+									"proud"
+								]
+							},
 							"timeoutMs": {
 								"type": "integer",
 								"minimum": 1000,
@@ -789,6 +822,17 @@
 								"type": "string",
 								"pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
 							},
+							"look": {
+								"type": "string",
+								"enum": [
+									"amused",
+									"stern",
+									"close",
+									"listening",
+									"warm",
+									"proud"
+								]
+							},
 							"next": {
 								"anyOf": [
 									{
@@ -924,6 +968,17 @@
 							"clipId": {
 								"type": "string",
 								"pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+							},
+							"look": {
+								"type": "string",
+								"enum": [
+									"amused",
+									"stern",
+									"close",
+									"listening",
+									"warm",
+									"proud"
+								]
 							}
 						},
 						"required": [

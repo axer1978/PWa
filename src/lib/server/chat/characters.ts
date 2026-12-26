@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { Id } from '../../engine/schema';
+import type { Look } from '../../looks';
 import { REALM_IDS } from '../../realms';
 import type { ModelMessage } from './model';
 import { SOUND_HUMAN } from './style';
@@ -38,12 +39,12 @@ export function getCharacters(): CharactersConfig {
 	return cached;
 }
 
-/** Where the chosen portraits are kept, one <id>.webp each. */
+/** Where the chosen portraits are kept: <id>.webp, and <id>-<look>.webp for the moods. */
 export const PORTRAITS = 'config/portraits';
 
 /** The file with a character's portrait, or null: the page then shows their realm. */
-export function portraitFile(c: Pick<Character, 'id'>): string | null {
-	const file = join(PORTRAITS, `${c.id}.webp`);
+export function portraitFile(c: Pick<Character, 'id'>, look?: Look): string | null {
+	const file = join(PORTRAITS, `${c.id}${look ? `-${look}` : ''}.webp`);
 	return existsSync(file) ? file : null;
 }
 

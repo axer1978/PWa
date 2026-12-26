@@ -95,6 +95,37 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 const at = (p: PlayerController) => [p.view.node.id, p.view.status];
 
 describe('player', () => {
+	it('knows what is being said, and starts over when a clip repeats', async () => {
+		const { player, out, api } = setup();
+		const links = await api.clipUrls('intro');
+		vi.mocked(api.clipUrls).mockResolvedValue({
+			...links,
+			words: {
+				'demo-free-intro': {
+					ms: 5000,
+					lines: [
+						[0, 1000, 'One.'],
+						[2000, 3000, 'Two.']
+					]
+				},
+				'demo-free-hub': { ms: 4000, lines: [[0, 1000, 'Well?']] }
+			}
+		});
+		expect(player.line()).toBeNull();
+		out.time = 700; // the output's clock doesn't start with the clip
+		await player.begin();
+		expect(player.line()).toBe('One.');
+		out.advance(1500);
+		expect(player.line()).toBeNull();
+		out.advance(600);
+		expect(player.line()).toBe('Two.');
+		out.current!.onEnded();
+		await settle();
+		expect(player.line()).toBe('Well?');
+		out.advance(4500);
+		expect(player.line()).toBe('Well?');
+	});
+
 	it('plays through: clip end → choice → timer tap', async () => {
 		const { player, out, saved } = setup();
 		await player.begin();
