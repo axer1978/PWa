@@ -25,6 +25,8 @@ test('landing → 18+ → free session → paywall → checkout → paid session
 	await expect(page).toHaveURL(/\/verify-age/);
 	await page.getByRole('button', { name: "I'm 18 or older" }).click();
 	await expect(page).toHaveURL(/\/library/);
+	// The address changes before the page is there; going on too early cuts it off.
+	await expect(page.getByRole('heading', { level: 1, name: 'Rooms' })).toBeVisible();
 
 	// 2. The free session plays.
 	await page.goto('/play/demo-free');

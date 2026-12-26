@@ -181,6 +181,7 @@ test('subscribe from the plans page, cancel in one click, then delete the accoun
 	await page.getByRole('checkbox').check();
 	await page.getByRole('button', { name: 'Delete account' }).click();
 	await expect(page).toHaveURL(/\/$/);
+	await expect(page.getByRole('heading', { level: 1, name: /A voice in the dark/ })).toBeVisible();
 	await page.goto('/account');
 	await expect(page).toHaveURL(/\/login/);
 });
