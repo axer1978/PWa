@@ -5,6 +5,7 @@
 	"title": "Seven Slow Echoes",
 	"summary": "Say it once. Hear what comes back. (Demo: test tones.)",
 	"realm": "chapel",
+	"scene": 2,
 	"tags": ["Deep tones", "Short form", "Fast pace"],
 	"access": "paid",
 	"start": "intro",

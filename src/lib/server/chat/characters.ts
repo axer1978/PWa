@@ -48,6 +48,12 @@ export function portraitFile(c: Pick<Character, 'id'>, look?: Look): string | nu
 	return existsSync(file) ? file : null;
 }
 
+/** The file of a moving picture (CLIP_NAMES), or null. */
+export function clipFile(c: Pick<Character, 'id'>, clip: string): string | null {
+	const file = join(PORTRAITS, `${c.id}-${clip}.mp4`);
+	return existsSync(file) ? file : null;
+}
+
 export function systemPrompt(c: Character): ModelMessage {
 	return {
 		role: 'system',

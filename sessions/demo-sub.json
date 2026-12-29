@@ -5,6 +5,7 @@
 	"title": "A Crown of Briars",
 	"summary": "The gate was locked for a reason. You have the key anyway. (Demo: test tones.)",
 	"realm": "garden",
+	"scene": 2,
 	"tags": ["Deep tones", "Slow pace"],
 	"access": "paid",
 	"start": "intro",

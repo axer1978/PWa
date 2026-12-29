@@ -14,6 +14,9 @@
 		new: null
 	} as const;
 
+	const portrait = (characterId: string) =>
+		resolve('/chat/[characterId]/portrait', { characterId });
+
 	/** Only rooms with something left to find, or fully found, get the gold line. */
 	function endings({ endings: { found, total } }: RoomCard) {
 		if (!found.length || total < 2) return null;
@@ -35,8 +38,9 @@
 		<li>
 			<RoomTile
 				href={resolve('/play/[sessionId]', { sessionId: r.id })}
-				realm={r.realm}
-				seed={r.id}
+				scene={r.scene}
+				picture={r.host && portrait(r.host.id)}
+				clip={r.host?.moves ? `${portrait(r.host.id)}?clip=idle` : null}
 				title={r.title}
 				badge={r.free ? 'Free' : null}
 				locked={r.status === 'locked'}

@@ -7,6 +7,10 @@ export interface RoomCard {
 	summary: string | null;
 	free: boolean;
 	realm: RealmId;
+	/** Its picture (static/scenes). */
+	scene: string;
+	/** The character who speaks, and whether there is a moving picture of them. */
+	host: { id: string; moves: boolean } | null;
 	tags: string[];
 	/** How many times the listener gets to choose. */
 	choices: number;

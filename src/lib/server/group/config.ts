@@ -59,7 +59,7 @@ export function showAt(group: GroupConfig, now: number, ahead = 0) {
 	const info: ShowInfo = {
 		id: String(startsAt / 60_000),
 		title: entry.title,
-		realm: entry.realm,
+		scene: entry.scene,
 		startsAt
 	};
 	return { entry, info, endsAt: startsAt + group.everyMs };

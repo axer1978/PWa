@@ -1,4 +1,4 @@
-import type { Look } from '../../src/lib/looks';
+import type { Look, Motion } from '../../src/lib/looks';
 import type { Character } from '../../src/lib/server/chat/characters';
 
 /** The most drafts one run makes of a character. */
@@ -47,5 +47,29 @@ export function moodRequest(c: Pick<Character, 'age'>, look: Look, portrait: Uin
 		aspect_ratio: '3:4',
 		output_format: 'webp',
 		safe_mode: true
+	};
+}
+
+const MOVES: Record<Motion, string> = {
+	talk: 'They speak quietly and unhurriedly straight to the viewer, lips forming words with small natural movements, a blink, a slight nod.',
+	idle: 'They look into the lens and listen. They breathe slowly, blink twice, and the head moves a few millimetres. Lips closed.'
+};
+
+export const VIDEO_MODEL = 'minimax-h3-max-turbo-image-to-video';
+/** Venice's price for one of these, December 2026 (POST /video/quote). */
+export const USD_PER_CLIP = 0.24;
+
+/** Five seconds that begin and end on the same picture, so they can repeat for ever. */
+export function movingRequest(motion: Motion, portrait: Uint8Array) {
+	const image = `data:image/webp;base64,${Buffer.from(portrait).toString('base64')}`;
+	return {
+		model: VIDEO_MODEL,
+		prompt:
+			`${MOVES[motion]} Locked camera on a tripod, no zoom. Same person, same clothes, same room, same light. ` +
+			'They stay fully clothed, head and shoulders, hands out of sight. Calm, natural, realistic.',
+		duration: '5s',
+		resolution: '768P',
+		image_url: image,
+		end_image_url: image
 	};
 }

@@ -125,7 +125,7 @@
 					height="1024"
 				/>
 			{:else}
-				<RoomScene realm={character.realm} seed={character.id} />
+				<RoomScene scene="{character.realm}-1" sizes="48px" />
 			{/if}
 		</div>
 		<div class="who">
@@ -254,9 +254,8 @@
 		flex: none;
 		overflow: hidden;
 		inline-size: var(--space-6);
-		aspect-ratio: 3 / 4;
-		border: 1px solid var(--color-border-strong);
-		border-radius: 999px 999px var(--radius) var(--radius);
+		aspect-ratio: 1;
+		border-radius: 50%;
 	}
 
 	.picture img {
@@ -264,6 +263,7 @@
 		inline-size: 100%;
 		block-size: 100%;
 		object-fit: cover;
+		object-position: 50% 20%;
 	}
 
 	.who {
@@ -320,7 +320,7 @@
 	.line {
 		max-inline-size: min(85%, 56ch);
 		padding: var(--space-1) var(--space-2);
-		border-radius: var(--radius);
+		border-radius: 20px;
 		overflow-wrap: anywhere;
 		white-space: pre-line;
 	}
@@ -356,7 +356,7 @@
 		max-block-size: 160px;
 		padding: var(--space-1) var(--space-2);
 		border: 1px solid var(--color-border-strong);
-		border-radius: var(--radius);
+		border-radius: var(--radius-lg);
 		background: var(--color-surface-raised);
 		color: var(--color-fg);
 		font: inherit;

@@ -161,7 +161,7 @@
 
 	.numeral {
 		position: relative;
-		font-family: var(--font-display);
+		font-family: var(--font-brand);
 		font-variant-numeric: tabular-nums;
 		color: var(--color-fg);
 	}

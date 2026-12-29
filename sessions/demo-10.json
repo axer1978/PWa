@@ -5,6 +5,7 @@
 	"title": "The Keeper of Keys",
 	"summary": "A hundred locks, and a voice behind every one. (Demo: test tones.)",
 	"realm": "crypt",
+	"scene": 2,
 	"tags": ["Soft tones", "Short form", "Fast pace"],
 	"access": "paid",
 	"start": "intro",

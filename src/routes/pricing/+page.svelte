@@ -19,11 +19,7 @@
 				<p class="price">{data.freePrice}</p>
 			</div>
 			<p class="desc">One session to try. Just confirm you're 18 or older.</p>
-			<Button
-				href={data.signedIn ? '/library' : '/verify-age?next=/library'}
-				variant="secondary"
-				full
-			>
+			<Button href={data.signedIn ? '/library' : '/verify-age?next=/library'} full>
 				Start free
 			</Button>
 		</li>
@@ -34,7 +30,7 @@
 					<p class="price">{plan.price} <span class="per">{plan.per}</span></p>
 				</div>
 				<p class="desc">{plan.description}</p>
-				<!-- Secondary: the prices carry the accent; one light source per screen. -->
+				<!-- Secondary: the free room is the one bright thing on the page. -->
 				<!-- The gate adds the 18+ step on the way, and comes back here. -->
 				<Button href="/checkout?plan={plan.id}" variant="secondary" full>
 					Choose {plan.name}
@@ -68,6 +64,7 @@
 
 	.plans {
 		display: grid;
+		gap: var(--space-2);
 		padding: 0;
 		list-style: none;
 	}
@@ -75,8 +72,21 @@
 	.plan {
 		display: grid;
 		gap: var(--space-2);
-		padding-block: var(--space-4);
-		border-block-start: 1px solid var(--color-border);
+		padding: var(--space-3);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-surface);
+		transition: border-color var(--dur-base) var(--ease);
+	}
+
+	.plan:hover {
+		border-color: var(--color-border-strong);
+	}
+
+	.head h2 {
+		font-size: var(--text-lg);
+		line-height: var(--lh-lg);
+		letter-spacing: -0.02em;
 	}
 
 	.head {
@@ -88,15 +98,16 @@
 	}
 
 	.price {
-		font-weight: var(--weight-strong);
+		font-weight: var(--weight-display);
 		font-size: var(--text-xl);
 		line-height: var(--lh-xl);
-		color: var(--color-accent);
+		letter-spacing: var(--tracking-display);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.per {
-		font-family: var(--font-ui);
 		font-size: var(--text-sm);
+		letter-spacing: 0;
 		color: var(--color-fg-muted);
 	}
 
@@ -108,7 +119,6 @@
 		display: grid;
 		gap: var(--space-1);
 		padding-block-start: var(--space-4);
-		border-block-start: 1px solid var(--color-border);
 		font-size: var(--text-sm);
 		line-height: var(--lh-sm);
 		color: var(--color-fg-subtle);

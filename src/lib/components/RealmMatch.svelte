@@ -1,68 +1,115 @@
-<!-- Two taps on the home page, and a realm to start in. Nothing is stored or sent. -->
+<!-- The six realms as doors, and two questions that narrow them to one.
+     Runs in the browser; nothing is stored or sent. -->
 <script lang="ts">
-	import { LEADS, LIGHTS, MATCH, REALMS, type Lead, type Light } from '$lib/realms';
+	import { LEADS, LIGHTS, MATCH, REALMS, type Lead, type Light, type RealmId } from '$lib/realms';
 	import Button from './Button.svelte';
-	import RoomScene from './RoomScene.svelte';
+	import RoomGrid from './RoomGrid.svelte';
+	import RoomTile from './RoomTile.svelte';
 
-	/** Address of the rooms in a realm (through sign-in when needed). */
-	let { hrefFor }: { hrefFor: (realm: string) => string } = $props();
+	interface Props {
+		realms: { id: RealmId; count: number; free: boolean }[];
+		/** Address of the rooms in a realm (through sign-in when needed). */
+		hrefFor: (realm: string) => string;
+	}
+
+	let { realms, hrefFor }: Props = $props();
 
 	let light = $state<Light | null>(null);
 	let lead = $state<Lead | null>(null);
 	let realm = $derived(light && lead ? MATCH[light][lead] : null);
+	/** The realms the answers so far can still lead to. */
+	let open = $derived(
+		LIGHTS.filter((l) => !light || l.id === light).flatMap((l) =>
+			LEADS.filter((o) => !lead || o.id === lead).map((o) => MATCH[l.id][o.id])
+		)
+	);
 </script>
 
-<section class="match" aria-labelledby="match">
+<section aria-labelledby="match">
+	<header>
+		<h2 id="match">Choose a door</h2>
+		<p>Or answer two questions, and it chooses you.</p>
+	</header>
+
 	<div class="ask">
-		<h2 id="match">Which realm is yours?</h2>
 		<fieldset>
 			<legend>What do you want to see by?</legend>
-			{#each LIGHTS as o (o.id)}
-				<label><input type="radio" name="light" value={o.id} bind:group={light} />{o.label}</label>
-			{/each}
+			<div class="options">
+				{#each LIGHTS as o (o.id)}
+					<label><input type="radio" name="light" value={o.id} bind:group={light} />{o.label}</label
+					>
+				{/each}
+			</div>
 		</fieldset>
 		<fieldset>
 			<legend>Who leads?</legend>
-			{#each LEADS as o (o.id)}
-				<label><input type="radio" name="lead" value={o.id} bind:group={lead} />{o.label}</label>
-			{/each}
+			<div class="options">
+				{#each LEADS as o (o.id)}
+					<label><input type="radio" name="lead" value={o.id} bind:group={lead} />{o.label}</label>
+				{/each}
+			</div>
 		</fieldset>
+		<div class="answer" aria-live="polite">
+			{#if realm}
+				<p><b>{REALMS[realm].name}.</b> {REALMS[realm].line}</p>
+				<Button href={hrefFor(realm)} arrow>Go in</Button>
+			{:else}
+				<p>Two answers, and a door opens.</p>
+			{/if}
+		</div>
 	</div>
 
-	<div class="answer" class:open={realm} aria-live="polite">
-		{#if realm}
-			<div class="picture"><RoomScene {realm} seed={realm} /></div>
-			<div class="text">
-				<p class="name">{REALMS[realm].name}</p>
-				<p>{REALMS[realm].line}</p>
-				<Button href={hrefFor(realm)}>Go in</Button>
-			</div>
-		{:else}
-			<p class="wait">Two answers, and a door opens.</p>
-		{/if}
-	</div>
+	{#if realms.length}
+		<RoomGrid fill>
+			{#each realms as r (r.id)}
+				<li>
+					<RoomTile
+						href={hrefFor(r.id)}
+						scene="{r.id}-1"
+						title={REALMS[r.id].name}
+						badge={r.free ? 'Free room' : null}
+						meta={r.count === 1 ? '1 room' : `${r.count} rooms`}
+						faded={!open.includes(r.id)}
+					/>
+				</li>
+			{/each}
+		</RoomGrid>
+		<p class="gate">What's inside each room opens once you've confirmed you're 18 or older.</p>
+	{/if}
 </section>
 
 <style>
-	.match {
+	section {
 		display: grid;
-		gap: var(--space-3);
-		padding: var(--space-3);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		background: var(--color-surface);
+		gap: var(--space-4);
+	}
+
+	header {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	header p,
+	legend,
+	.answer,
+	.gate {
+		color: var(--color-fg-muted);
+	}
+
+	legend,
+	.gate {
+		font-size: var(--text-sm);
+		line-height: var(--lh-sm);
 	}
 
 	.ask {
-		display: grid;
-		align-content: center;
-		gap: var(--space-3);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--space-3) var(--space-4);
 	}
 
 	fieldset {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
 		min-inline-size: 0;
 		margin: 0;
 		padding: 0;
@@ -71,7 +118,15 @@
 
 	legend {
 		padding: 0 0 var(--space-1);
-		color: var(--color-fg-muted);
+	}
+
+	/* One track with the choices in it. */
+	.options {
+		display: inline-flex;
+		padding: 4px;
+		border: 1px solid var(--color-border-strong);
+		border-radius: var(--radius-pill);
+		background: var(--color-surface);
 	}
 
 	label {
@@ -80,20 +135,30 @@
 		align-items: center;
 		min-block-size: var(--tap-min);
 		padding-inline: var(--space-2);
-		border: 1px solid var(--color-border-strong);
-		border-radius: var(--radius);
+		border-radius: var(--radius-pill);
+		font-size: var(--text-sm);
 		font-weight: var(--weight-strong);
+		white-space: nowrap;
 		cursor: pointer;
+		transition:
+			background-color var(--dur-base) var(--ease),
+			color var(--dur-base) var(--ease);
+	}
+
+	@media (max-width: 374px) {
+		label {
+			padding-inline: var(--space-1);
+			font-size: var(--text-xs);
+		}
 	}
 
 	label:hover {
-		border-color: var(--color-fg);
+		background: var(--color-surface-raised);
 	}
 
 	label:has(:checked) {
-		border-color: var(--color-accent);
-		background: var(--color-accent);
-		color: var(--color-on-accent);
+		background: var(--color-fg);
+		color: var(--color-dominant);
 	}
 
 	label:has(:focus-visible) {
@@ -113,53 +178,22 @@
 	}
 
 	.answer {
-		display: grid;
+		display: flex;
+		flex: 1 1 320px;
+		flex-wrap: wrap;
 		align-items: center;
-		min-block-size: 240px;
-		border: 1px dashed var(--color-border-strong);
-		border-radius: var(--radius);
+		justify-content: space-between;
+		gap: var(--space-2);
+		/* The answer needs no more room than the question did. */
+		min-block-size: 56px;
 	}
 
-	.answer.open {
-		grid-template-columns: 128px minmax(0, 1fr);
-		gap: var(--space-3);
-		border-color: transparent;
+	.answer p {
+		flex: 1 1 200px;
 	}
 
-	.wait {
-		justify-self: center;
-		color: var(--color-fg-muted);
-	}
-
-	.picture {
-		overflow: hidden;
-		aspect-ratio: 3 / 4;
-		border: 1px solid var(--color-accent);
-		border-radius: 999px 999px var(--radius) var(--radius);
-	}
-
-	.text {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-1);
-		color: var(--color-fg-muted);
-	}
-
-	.name {
+	.answer b {
 		color: var(--color-fg);
-		font-family: var(--font-display);
-		font-size: var(--text-xl);
-		line-height: var(--lh-xl);
-	}
-
-	@media (min-width: 900px) {
-		.match {
-			grid-template-columns: 1fr 1fr;
-			padding: var(--space-4);
-		}
-
-		.answer.open {
-			grid-template-columns: 184px minmax(0, 1fr);
-		}
+		font-weight: var(--weight-strong);
 	}
 </style>

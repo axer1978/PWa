@@ -13,24 +13,33 @@
 	let { room, label, action }: Props = $props();
 </script>
 
-<a class="banner" href={resolve('/play/[sessionId]', { sessionId: room.id })}>
-	<span class="picture"><RoomScene realm={room.realm} seed={room.id} /></span>
-	<span class="text">
-		<span class="label">{label}</span>
-		<span class="name">{room.title}</span>
-		{#if room.summary}<span class="summary">{room.summary}</span>{/if}
-		<span class="action">{action}</span>
-	</span>
-</a>
+<div>
+	<a class="banner bezel" href={resolve('/play/[sessionId]', { sessionId: room.id })}>
+		<span class="picture">
+			<RoomScene scene={room.scene} sizes="(min-width: 1000px) 60vw, 100vw" eager />
+		</span>
+		<span class="text">
+			<span class="label">{label}</span>
+			<span class="name">{room.title}</span>
+			{#if room.summary}<span class="summary">{room.summary}</span>{/if}
+			<span class="action">
+				{action}
+				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+					><path d="M6 12h12M13 7l5 5-5 5" /></svg
+				>
+			</span>
+		</span>
+	</a>
+</div>
 
 <style>
+	div {
+		container-type: inline-size;
+	}
+
 	.banner {
 		display: grid;
-		grid-template-columns: minmax(112px, 40%) minmax(0, 1fr);
-		overflow: hidden;
-		border: 1px solid var(--color-border-strong);
-		border-radius: var(--radius);
-		background: var(--color-surface);
+		grid-template-columns: minmax(0, 1fr);
 		color: var(--color-fg);
 		text-decoration: none;
 		transition: border-color var(--dur-base) var(--ease);
@@ -39,43 +48,88 @@
 	.banner:hover,
 	.banner:focus-visible {
 		--level: 0.6;
-		border-color: var(--color-accent);
+		border-color: var(--color-border-strong);
 		color: var(--color-fg);
 	}
 
-	/* The text sets the height; the picture fills it. */
 	.picture {
 		position: relative;
-		min-block-size: 176px;
+		overflow: hidden;
+		aspect-ratio: 16 / 9;
 	}
 
 	.picture :global(.scene) {
-		position: absolute;
-		inset: 0;
+		transition:
+			transform var(--dur-slow) var(--ease),
+			filter var(--dur-slow) var(--ease);
+	}
+
+	.banner:hover .picture :global(.scene) {
+		transform: scale(1.03);
 	}
 
 	.text {
 		display: grid;
 		align-content: center;
+		justify-items: start;
 		gap: var(--space-1);
-		padding: var(--space-2) var(--space-3);
+		padding: var(--space-3) var(--space-2);
 	}
 
 	.name {
-		font-family: var(--font-display);
 		font-size: var(--text-xl);
-		line-height: var(--lh-lg);
+		line-height: var(--lh-xl);
 		font-weight: var(--weight-display);
+		letter-spacing: var(--tracking-display);
+		text-wrap: balance;
 	}
 
 	.summary {
+		max-inline-size: 48ch;
 		color: var(--color-fg-muted);
-		font-size: var(--text-sm);
-		line-height: var(--lh-sm);
 	}
 
 	.action {
-		color: var(--color-accent);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin-block-start: var(--space-1);
 		font-weight: var(--weight-strong);
+	}
+
+	.action svg {
+		inline-size: var(--space-5);
+		padding: var(--space-1);
+		border-radius: 50%;
+		background: var(--color-accent);
+		fill: none;
+		stroke: var(--color-on-accent);
+		stroke-width: 1.8;
+		transition: transform var(--dur-base) var(--ease);
+	}
+
+	.banner:hover .action svg {
+		transform: translateX(4px);
+	}
+
+	/* Wide enough for the words to sit beside the picture. */
+	@container (min-width: 720px) {
+		.banner {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		}
+
+		.picture {
+			aspect-ratio: auto;
+			min-block-size: 360px;
+		}
+
+		.picture :global(.scene) {
+			position: absolute;
+			inset: 0;
+		}
+
+		.text {
+			padding: var(--space-4) var(--space-5);
+		}
 	}
 </style>

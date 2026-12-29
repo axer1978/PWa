@@ -5,6 +5,7 @@
 	"title": "The Locked Garden",
 	"summary": "Everything in here was planted by somebody patient. (Demo: test tones.)",
 	"realm": "garden",
+	"scene": 1,
 	"tags": ["Soft tones", "Long form", "Slow pace"],
 	"access": "paid",
 	"start": "intro",

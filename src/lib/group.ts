@@ -1,5 +1,4 @@
 import type { ClipUrlsResponse } from './player/api-types';
-import type { RealmId } from './realms';
 
 // What a group room's page and API agree on. Types and labels only.
 
@@ -10,7 +9,8 @@ export interface ShowInfo {
 	/** Its start time, in minutes since 1970. */
 	id: string;
 	title: string;
-	realm: RealmId;
+	/** Its picture (static/scenes). */
+	scene: string;
 	/** Epoch ms. */
 	startsAt: number;
 }

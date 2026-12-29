@@ -11,7 +11,8 @@ import { build, files, version } from '$service-worker';
 const sw = globalThis as unknown as ServiceWorkerGlobalScope;
 const CACHE = `shell-${version}`;
 const OFFLINE = '/offline';
-const ASSETS = new Set([...build, ...files]);
+// The pictures of the realms come when a page shows them, not all at once.
+const ASSETS = new Set([...build, ...files.filter((f) => !f.startsWith('/scenes/'))]);
 
 sw.addEventListener('install', (event) => {
 	event.waitUntil(

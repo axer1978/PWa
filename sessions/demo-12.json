@@ -5,6 +5,7 @@
 	"title": "The Empty Throne",
 	"summary": "Someone has to sit there. It could be you. (Demo: test tones.)",
 	"realm": "hall",
+	"scene": 1,
 	"tags": ["Soft tones", "Long form", "Slow pace"],
 	"access": "paid",
 	"start": "intro",

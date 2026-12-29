@@ -5,6 +5,7 @@
 	"title": "Wolves at Midnight",
 	"summary": "They keep their distance, until you speak. (Demo: test tones.)",
 	"realm": "wood",
+	"scene": 3,
 	"tags": ["Deep tones", "Long form", "Fast pace"],
 	"access": "paid",
 	"start": "intro",

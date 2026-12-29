@@ -5,6 +5,7 @@
 	"title": "The Raven's Invitation",
 	"summary": "A black feather, a whisper, and two ways out of the wood. (Demo: test tones.)",
 	"realm": "wood",
+	"scene": 1,
 	"tags": ["Soft tones", "Short form"],
 	"access": "free",
 	"start": "intro",

@@ -14,7 +14,9 @@
 {:else}
 	<PageShell title="Unlock" signedIn>
 		<section class="paywall">
-			<div class="screen"><RoomScene realm={data.realm} seed={data.about.id} /></div>
+			<div class="bezel">
+				<div class="screen"><RoomScene scene={data.about.scene} sizes="560px" eager /></div>
+			</div>
 			<h1>{data.about.title}</h1>
 			{#if data.about.summary}<p class="lead">{data.about.summary}</p>{/if}
 			<h2>Choose how to unlock it</h2>
@@ -48,7 +50,6 @@
 	.screen {
 		overflow: hidden;
 		aspect-ratio: 16 / 9;
-		border-radius: var(--radius);
 	}
 
 	.lead,

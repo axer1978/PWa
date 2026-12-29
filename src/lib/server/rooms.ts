@@ -1,11 +1,18 @@
 import { eq } from 'drizzle-orm';
 import type { RoomCard } from '../rooms';
+import { clipFile, getCharacters, portraitFile } from './chat/characters';
 import { getCatalog } from './content/catalog';
 import type { Db } from './db';
 import { playbackProgress } from './db/schema';
 import { accessMap } from './entitlements';
 
 const byTitle = new Intl.Collator('en', { numeric: true });
+
+/** Who is waiting in the room, if there is a picture of them. */
+function hostOf(id: string | undefined): RoomCard['host'] {
+	const who = getCharacters().characters.find((c) => c.id === id);
+	return who && portraitFile(who) ? { id: who.id, moves: clipFile(who, 'idle') !== null } : null;
+}
 
 /** Every room as this listener sees it: free ones first, then by title. */
 export async function roomCards(db: Db, userId: string): Promise<RoomCard[]> {
@@ -39,6 +46,8 @@ export async function roomCards(db: Db, userId: string): Promise<RoomCard[]> {
 				summary: e.summary ?? null,
 				free: e.access === 'free',
 				realm: e.realm,
+				scene: e.scene,
+				host: hostOf(e.session.character),
 				tags: e.tags,
 				choices: e.session.nodes.filter((n) => n.type === 'choice').length,
 				status: statusOf(e.id),

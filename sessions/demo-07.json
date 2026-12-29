@@ -5,6 +5,7 @@
 	"title": "The Winter Queen",
 	"summary": "She grants one wish. She chooses how. (Demo: test tones.)",
 	"realm": "court",
+	"scene": 2,
 	"tags": ["Deep tones", "Short form", "Slow pace"],
 	"access": "paid",
 	"start": "intro",

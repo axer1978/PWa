@@ -27,6 +27,8 @@ it('lists free rooms first, then by title, with each listener’s own status', a
 		id: 'demo-free',
 		free: true,
 		realm: 'wood',
+		scene: 'wood-1',
+		host: null,
 		status: 'started',
 		choices: 1,
 		endings: { found: [], total: 2 }

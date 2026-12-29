@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getChat } from '$lib/server/chat';
-import { portraitFile } from '$lib/server/chat/characters';
+import { clipFile, portraitFile } from '$lib/server/chat/characters';
 import { allowance } from '$lib/server/chat/service';
 import type { PageServerLoad } from './$types';
 
@@ -18,7 +18,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			age: c.age,
 			realm: c.realm,
 			tagline: c.tagline,
-			portrait: portraitFile(c) !== null
+			portrait: portraitFile(c) !== null,
+			moves: clipFile(c, 'idle') !== null
 		}))
 	};
 };

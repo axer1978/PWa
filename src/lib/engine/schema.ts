@@ -161,6 +161,8 @@ export const Session = z.strictObject({
 	summary: z.string().max(280).optional(),
 	/** The setting it belongs to, which decides its picture. */
 	realm: z.enum(REALM_IDS).default('court'),
+	/** Which of the realm's pictures it has (static/scenes). Without one, rooms take turns. */
+	scene: z.int().min(1).max(3).optional(),
 	/** Who speaks, from config/characters.json: their portrait is on the screen. */
 	character: Id.optional(),
 	/** Shown on the room's page and used as filters. Content, so never shown before the age gate. */

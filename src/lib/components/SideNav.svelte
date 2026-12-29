@@ -44,7 +44,6 @@
 	nav {
 		overflow-x: auto;
 		padding: var(--space-1) var(--gutter);
-		border-block-end: 1px solid var(--color-border);
 		scrollbar-width: none;
 	}
 
@@ -73,7 +72,7 @@
 		min-block-size: var(--tap-min);
 		padding-inline: var(--space-2);
 		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
+		border-radius: var(--radius-pill);
 		color: var(--color-fg-muted);
 		font-size: var(--text-sm);
 		text-decoration: none;
@@ -106,10 +105,8 @@
 			display: grid;
 			align-content: start;
 			gap: var(--space-3);
-			block-size: 100%;
-			padding: var(--space-3) var(--space-2);
-			border-block-end: 0;
-			border-inline-end: 1px solid var(--color-border);
+			overflow: visible;
+			padding: var(--space-3) 0 var(--space-3) var(--space-2);
 		}
 
 		ul {

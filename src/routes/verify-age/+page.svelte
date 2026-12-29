@@ -4,6 +4,7 @@
 	import Button from '$lib/components/Button.svelte';
 	import Notice from '$lib/components/Notice.svelte';
 	import PageShell from '$lib/components/PageShell.svelte';
+	import RoomScene from '$lib/components/RoomScene.svelte';
 
 	let { data, form } = $props();
 
@@ -35,6 +36,9 @@
 
 <PageShell title="Confirm your age" signedIn={data.signedIn}>
 	<section class="av">
+		<div class="bezel">
+			<div class="picture"><RoomScene scene="crypt-2" sizes="560px" eager /></div>
+		</div>
 		<header>
 			{#if data.provider}
 				<h1>Confirm you're an adult</h1>
@@ -152,6 +156,12 @@
 	.av {
 		display: grid;
 		gap: var(--space-4);
+	}
+
+	/* What is left once the question and both answers are in view. */
+	.picture {
+		overflow: hidden;
+		block-size: clamp(120px, 100dvh - 640px, 320px);
 	}
 
 	header {

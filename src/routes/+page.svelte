@@ -1,11 +1,9 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import Button from '$lib/components/Button.svelte';
 	import PageShell from '$lib/components/PageShell.svelte';
 	import RealmMatch from '$lib/components/RealmMatch.svelte';
-	import RoomGrid from '$lib/components/RoomGrid.svelte';
 	import RoomScene from '$lib/components/RoomScene.svelte';
-	import RoomTile from '$lib/components/RoomTile.svelte';
 
 	let { data } = $props();
 
@@ -17,16 +15,30 @@
 
 <PageShell signedIn={data.signedIn} wide>
 	<section class="hero" aria-labelledby="hero-title">
-		<div class="picture"><RoomScene realm="hall" seed="red" /></div>
+		<!-- A wide picture with room for the words, and an upright one for phones. -->
+		<picture>
+			<source
+				media="(min-width: 900px)"
+				srcset={asset('/scenes/hero.webp')}
+				width="1280"
+				height="720"
+			/>
+			<img
+				src={asset('/scenes/hall-1.webp')}
+				alt=""
+				width="1280"
+				height="1280"
+				fetchpriority="high"
+			/>
+		</picture>
 		<div class="pitch">
-			<p class="label">Interactive audio · Adults only</p>
 			<h1 id="hero-title">A voice in the dark. You decide how far it goes.</h1>
 			<p class="lead">
-				Close the door and put your headphones on. The story stops and waits for your answer, and
-				every answer leads somewhere else.
+				Interactive audio for adults. Close the door and put your headphones on. The story waits for
+				your answer, and every answer leads somewhere else.
 			</p>
 			<div class="ctas">
-				<Button href={data.signedIn ? '/library' : '/verify-age?next=/library'}>
+				<Button href={data.signedIn ? '/library' : '/verify-age?next=/library'} arrow>
 					Enter the free room
 				</Button>
 				<Button href="/pricing" variant="secondary">See plans</Button>
@@ -35,55 +47,39 @@
 		</div>
 	</section>
 
-	<RealmMatch {hrefFor} />
+	<!-- No .rise here: its buttons would move under a finger. -->
+	<RealmMatch realms={data.realms} {hrefFor} />
 
-	{#if data.realms.length}
-		<section class="doors" aria-labelledby="doors">
-			<header>
-				<h2 id="doors">Or choose a door</h2>
-				<p>What's inside each room opens once you've confirmed you're 18 or older.</p>
-			</header>
-			<RoomGrid fill>
-				{#each data.realms as r (r.id)}
-					<li>
-						<RoomTile
-							href={hrefFor(r.id)}
-							realm={r.id}
-							seed={r.id}
-							badge={r.free ? 'Free room' : null}
-							meta={r.count === 1 ? '1 room' : `${r.count} rooms`}
-						/>
-					</li>
-				{/each}
-			</RoomGrid>
-		</section>
-	{/if}
-
-	<section class="ways" aria-labelledby="ways">
-		<h2 id="ways">Two more ways in</h2>
-		<div>
-			<article>
-				<h3>Go in together</h3>
+	<section class="ways rise" aria-label="Two more ways in">
+		<article class="bezel">
+			<div class="picture"><RoomScene scene="hall-3" sizes="(min-width: 900px) 60vw, 100vw" /></div>
+			<div class="words">
+				<h2>Go in together</h2>
 				<p>
 					A group room plays one recording to everybody at once. The room votes on what happens
 					next, for less than a plan.
 				</p>
 				<Button href={hrefTo('/group')} variant="secondary">See the group room</Button>
-			</article>
-			{#if data.chat}
-				<article>
-					<h3>Talk to someone who answers</h3>
+			</div>
+		</article>
+		{#if data.chat}
+			<article class="bezel">
+				<div class="picture">
+					<RoomScene scene="court-3" sizes="(min-width: 900px) 40vw, 100vw" />
+				</div>
+				<div class="words">
+					<h2>Talk to someone who answers</h2>
 					<p>
 						AI characters who stay in the story and remember what you tell them. The first messages
 						every day are free.
 					</p>
 					<Button href={hrefTo('/chat')} variant="secondary">Meet the characters</Button>
-				</article>
-			{/if}
-		</div>
+				</div>
+			</article>
+		{/if}
 	</section>
 
-	<section class="steps" aria-labelledby="how">
+	<section class="steps rise" aria-labelledby="how">
 		<h2 id="how">How it works</h2>
 		<ol>
 			<li>
@@ -103,28 +99,31 @@
 </PageShell>
 
 <style>
-	/* The scene runs to the edges of the page; the words sit beside or under it. */
+	/* The picture runs up behind the menu. */
 	.hero {
+		position: relative;
 		display: grid;
-		margin: calc(-1 * var(--space-3)) calc(-1 * var(--gutter)) var(--space-4);
-		border-block-end: 1px solid var(--color-border);
+		margin: calc(-1 * (var(--bar) + var(--space-4))) calc(-1 * var(--gutter)) var(--space-8);
 	}
 
-	.picture {
-		overflow: hidden;
-		aspect-ratio: 16 / 9;
+	.hero img {
+		display: block;
+		inline-size: 100%;
+		/* What is left over the words, so the first button is in view above the menu. */
+		block-size: clamp(208px, 100dvh - 496px, 640px);
+		object-fit: cover;
+		object-position: 50% 30%;
 	}
 
 	.pitch {
 		display: grid;
 		align-content: center;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--gutter) var(--space-4);
+		gap: var(--space-3);
+		padding: var(--space-3) var(--gutter) 0;
 	}
 
 	.lead,
 	.small,
-	header p,
 	.steps p,
 	.ways p {
 		color: var(--color-fg-muted);
@@ -136,87 +135,99 @@
 		gap: var(--space-2);
 	}
 
-	.small,
-	header p {
+	.small {
 		font-size: var(--text-sm);
-	}
-
-	.doors {
-		display: grid;
-		gap: var(--space-3);
-		margin-block-start: var(--space-6);
 	}
 
 	.ways {
 		display: grid;
-		gap: var(--space-2);
-		margin-block-start: var(--space-6);
-	}
-
-	.ways div {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-		gap: var(--space-2);
+		gap: var(--space-3);
+		margin-block-start: var(--space-12);
 	}
 
 	article {
 		display: grid;
+		grid-template-rows: auto 1fr;
+	}
+
+	.picture {
+		overflow: hidden;
+		block-size: 256px;
+	}
+
+	.words {
+		display: grid;
 		justify-items: start;
 		align-content: space-between;
 		gap: var(--space-2);
-		padding: var(--space-3);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		background: var(--color-surface);
-	}
-
-	header {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 var(--space-2);
+		padding: var(--space-3) var(--space-2) var(--space-2);
 	}
 
 	.steps {
 		display: grid;
-		gap: var(--space-2);
-		margin-block-start: var(--space-6);
-		padding-block-start: var(--space-4);
-		border-block-start: 1px solid var(--color-border);
+		gap: var(--space-4);
+		margin-block-start: var(--space-12);
 	}
 
 	ol {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-		gap: var(--space-3);
-		padding-inline-start: var(--space-3);
+		gap: var(--space-4);
+		padding: 0;
+		list-style: none;
 	}
 
-	ol li::marker {
-		color: var(--color-accent);
-		font-weight: var(--weight-strong);
+	ol li {
+		display: grid;
+		align-content: start;
+		gap: var(--space-1);
 	}
 
 	@media (min-width: 900px) {
 		.hero {
-			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-			min-block-size: min(560px, 72dvh);
+			overflow: hidden;
+			min-block-size: min(800px, 100dvh - var(--space-6));
+			margin: calc(var(--space-1) - var(--bar) - var(--space-4))
+				calc(var(--space-1) - var(--gutter)) var(--space-12);
+			border: 1px solid var(--color-border);
+			border-radius: calc(var(--radius-lg) + var(--space-1));
 		}
 
-		.picture {
-			position: relative;
-			order: 1;
-			aspect-ratio: auto;
-		}
-
-		.picture :global(.scene) {
+		.hero picture {
 			position: absolute;
 			inset: 0;
+		}
+
+		.hero img {
+			block-size: 100%;
+			object-position: 100% 50%;
+		}
+
+		.pitch {
+			position: relative;
+			padding-inline: var(--space-5);
+			padding-block: calc(var(--bar) + var(--space-4)) var(--space-4);
+		}
+
+		.pitch > :global(*) {
+			max-inline-size: min(48%, 640px);
 		}
 
 		.pitch h1 {
 			font-size: var(--text-3xl);
 			line-height: var(--lh-3xl);
+		}
+
+		.ways {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		}
+
+		.picture {
+			block-size: 360px;
+		}
+
+		.words {
+			padding: var(--space-4) var(--space-3) var(--space-3);
 		}
 	}
 </style>

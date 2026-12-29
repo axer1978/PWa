@@ -26,6 +26,7 @@
 		"sessions:schema": "tsx scripts/emit-session-schema.ts",
 		"audio:placeholder": "bash scripts/make-placeholder-audio.sh",
 		"group:lengths": "tsx scripts/clip-lengths.ts",
+		"scenes": "tsx scripts/scenes.ts",
 		"portraits": "tsx scripts/portraits.ts",
 		"room": "tsx scripts/room.ts",
 		"demo": "tsx scripts/e2e-server.ts --demo",

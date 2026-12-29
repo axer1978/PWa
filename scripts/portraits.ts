@@ -7,6 +7,8 @@
 //   npm run portraits -- moods isolde      her portrait in every mood she has none for yet
 //                                         (delete one in config/portraits to redo it)
 //
+//   npm run portraits -- moving isolde talk plain warm    clips of her talking (or idle), $0.24 each
+//
 // Needs CHAT_API_KEY in .env (Venice). Every draft costs money.
 import {
 	copyFileSync,
@@ -18,9 +20,16 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
-import { LOOKS } from '../src/lib/looks';
+import { isLook, LOOKS, MOTIONS } from '../src/lib/looks';
 import { getCharacters, portraitFile, PORTRAITS } from '../src/lib/server/chat/characters';
-import { MAX_DRAFTS, moodRequest, portraitRequest } from './lib/portrait';
+import { ffmpeg } from './lib/ffmpeg';
+import {
+	MAX_DRAFTS,
+	moodRequest,
+	movingRequest,
+	portraitRequest,
+	VIDEO_MODEL
+} from './lib/portrait';
 
 const DRAFTS = '.portraits';
 const { characters } = getCharacters();
@@ -59,7 +68,57 @@ if (args[0] === 'pick') {
 		return res;
 	};
 
-	if (args[0] === 'moods') {
+	/** Orders a clip and waits for it. */
+	const video = async (body: object): Promise<Buffer> => {
+		const { queue_id } = (await (await post('/video/queue', body)).json()) as { queue_id: string };
+		for (let tries = 0; tries < 75; tries++) {
+			await new Promise((resolve) => setTimeout(resolve, 8000));
+			const res = await post('/video/retrieve', { model: VIDEO_MODEL, queue_id });
+			if (res.headers.get('content-type')?.startsWith('video/')) {
+				return Buffer.from(await res.arrayBuffer());
+			}
+		}
+		throw new Error(`clip ${queue_id} isn't ready after ten minutes`);
+	};
+
+	if (args[0] === 'moving') {
+		const c = character(args[1]);
+		const motion = MOTIONS.find((m) => m === args[2]);
+		if (!motion) throw new Error(`which one: ${MOTIONS.join(' or ')}?`);
+		mkdirSync(DRAFTS, { recursive: true });
+		const names = await Promise.all(
+			args.slice(3).map(async (word) => {
+				if (word !== 'plain' && !isLook(word)) throw new Error(`no mood "${word}"`);
+				const plain = word === 'plain' ? undefined : word;
+				const picture = portraitFile(c, plain);
+				if (!picture) throw new Error(`${c.id} has no picture for "${word}"`);
+				const name = `${c.id}-${plain ? `${plain}-` : ''}${motion}`;
+				const raw = `${DRAFTS}/${name}.mp4`;
+				// Bought once: delete the draft to have it made again.
+				if (!existsSync(raw)) {
+					writeFileSync(raw, await video(movingRequest(motion, readFileSync(picture))));
+				}
+				return name;
+			})
+		);
+		for (const name of names) {
+			// No sound track, small enough for a phone; no last frame, it's the first one again.
+			ffmpeg([
+				...['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', `${DRAFTS}/${name}.mp4`],
+				...['-an', '-vf', 'scale=576:768,format=yuv420p', '-c:v', 'libx264', '-crf', '26'],
+				...[
+					'-preset',
+					'slow',
+					'-movflags',
+					'+faststart',
+					'-metadata',
+					'comment=AI-generated video'
+				],
+				`${PORTRAITS.replaceAll('\\', '/')}/${name}.mp4`
+			]);
+			console.log(`portraits: ${PORTRAITS}/${name}.mp4`);
+		}
+	} else if (args[0] === 'moods') {
 		const c = character(args[1]);
 		const plain = portraitFile(c);
 		if (!plain) throw new Error(`${c.id} has no portrait yet`);

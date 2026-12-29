@@ -56,7 +56,9 @@ export interface PlayPageSession {
 	id: string;
 	title: string;
 	summary: string | null;
+	/** The picture of the room's place (static/scenes). */
+	scene: string;
 	session: Session;
 	/** Who speaks, when the room has a character with a portrait. */
-	host: { id: string; name: string; looks: Look[] } | null;
+	host: { id: string; name: string; looks: Look[]; clips: string[] } | null;
 }

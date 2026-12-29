@@ -98,7 +98,7 @@
 
 <style>
 	h1 {
-		margin-block-end: var(--space-2);
+		margin-block-end: var(--space-3);
 	}
 
 	.line {
@@ -108,8 +108,8 @@
 
 	.featured {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
 		gap: var(--space-2);
-		margin-block-end: var(--space-4);
+		margin-block-end: var(--space-6);
 	}
 </style>

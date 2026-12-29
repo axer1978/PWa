@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { exportAccount } from '../../src/lib/server/account';
 import {
 	Character,
+	clipFile,
 	getCharacters,
 	portraitFile,
 	systemPrompt,
@@ -24,8 +25,8 @@ import type { Db } from '../../src/lib/server/db';
 import { chatMessages, entitlements, users } from '../../src/lib/server/db/schema';
 import { person } from '../helpers/people';
 import { createTestDb } from '../helpers/test-db';
-import { moodRequest, portraitRequest } from '../../scripts/lib/portrait';
-import { LOOKS } from '../../src/lib/looks';
+import { moodRequest, movingRequest, portraitRequest } from '../../scripts/lib/portrait';
+import { CLIP_NAMES, LOOKS, MOTIONS } from '../../src/lib/looks';
 
 describe('the word check', () => {
 	it.each([
@@ -304,6 +305,18 @@ describe('portraits', () => {
 			expect(prompt).toContain('Fully clothed');
 			expect(prompt).toContain('clearly an adult, 32 years old');
 		}
+	});
+
+	it('move without sound or undressing, and end where they began', () => {
+		for (const motion of MOTIONS) {
+			const r = movingRequest(motion, new Uint8Array([1]));
+			expect(r.prompt).toContain('fully clothed');
+			expect(r.end_image_url).toBe(r.image_url);
+		}
+		expect(CLIP_NAMES).toContain('talk');
+		expect(CLIP_NAMES).toContain('warm-idle');
+		expect(clipFile({ id: 'isolde' }, 'talk')).not.toBeNull();
+		expect(clipFile({ id: 'nobody' }, 'talk')).toBeNull();
 	});
 
 	it('shows the realm for a character without one', () => {

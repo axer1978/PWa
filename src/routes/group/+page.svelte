@@ -22,7 +22,11 @@
 		<GroupRoom show={data.shows[0]!} next={data.shows[1]!} here={data.here} />
 	{:else}
 		<section class="door">
-			<div class="screen"><RoomScene realm={data.shows[0]!.realm} seed={data.shows[0]!.id} /></div>
+			<div class="bezel">
+				<div class="screen">
+					<RoomScene scene={data.shows[0]!.scene} sizes="(min-width: 900px) 60vw, 100vw" eager />
+				</div>
+			</div>
 			<div class="pitch">
 				<p class="label">On now</p>
 				<h1>{data.shows[0]!.title}</h1>
@@ -68,7 +72,6 @@
 	.screen {
 		overflow: hidden;
 		aspect-ratio: 16 / 9;
-		border-radius: var(--radius);
 	}
 
 	.pitch {
@@ -85,8 +88,6 @@
 		display: grid;
 		gap: var(--space-1);
 		margin-block-start: var(--space-4);
-		padding-block-start: var(--space-3);
-		border-block-start: 1px solid var(--color-border);
 	}
 
 	ol {

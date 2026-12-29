@@ -21,15 +21,17 @@
 			{/if}
 		</p>
 	</header>
-	<RoomGrid fill>
+	<RoomGrid large>
 		{#each data.characters as c (c.id)}
 			<li>
 				<RoomTile
 					href={resolve('/chat/[characterId]', { characterId: c.id })}
-					realm={c.realm}
-					seed={c.id}
+					scene="{c.realm}-1"
 					picture={c.portrait
 						? resolve('/chat/[characterId]/portrait', { characterId: c.id })
+						: null}
+					clip={c.moves
+						? `${resolve('/chat/[characterId]/portrait', { characterId: c.id })}?clip=idle`
 						: null}
 					title="{c.name}, {c.age}"
 					meta={c.tagline}

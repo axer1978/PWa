@@ -137,7 +137,7 @@
 <section class="room" data-group={phase} data-step={step?.seq}>
 	<div class="stage">
 		<div class="screen" bind:this={screen}>
-			<RoomScene realm={show.realm} seed={show.id} />
+			<RoomScene scene={show.scene} sizes="(min-width: 1000px) 70vw, 100vw" eager />
 			<p class="here">{here} {here === 1 ? 'person' : 'people'} here</p>
 			{#if step?.options}
 				<span class="corner">
@@ -215,20 +215,20 @@
 		position: relative;
 		overflow: hidden;
 		aspect-ratio: 16 / 9;
-		border-radius: var(--radius);
+		border-radius: var(--radius-lg);
 	}
 
 	.here,
 	.corner {
 		position: absolute;
 		inset-block-start: var(--space-2);
-		background: var(--color-dominant);
+		background: var(--color-glass);
 	}
 
 	.here {
 		inset-inline-start: var(--space-2);
-		padding-inline: var(--space-1);
-		border-radius: var(--radius);
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-pill);
 		font-size: var(--text-sm);
 		line-height: var(--lh-sm);
 		font-weight: var(--weight-strong);
@@ -265,9 +265,9 @@
 		display: grid;
 		align-content: start;
 		gap: var(--space-2);
-		padding: var(--space-2);
+		padding: var(--space-3);
 		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
+		border-radius: var(--radius-lg);
 		background: var(--color-surface);
 	}
 
@@ -282,7 +282,7 @@
 		min-block-size: var(--tap-player);
 		padding-inline: var(--space-2);
 		border: 1px solid var(--color-border-strong);
-		border-radius: var(--radius);
+		border-radius: var(--radius-lg);
 		background: none;
 		color: var(--color-fg);
 		font: inherit;

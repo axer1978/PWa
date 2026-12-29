@@ -13,6 +13,7 @@
 	import Button from './Button.svelte';
 	import ChoiceButton from './ChoiceButton.svelte';
 	import Leader from './Leader.svelte';
+	import MovingPortrait from './MovingPortrait.svelte';
 	import Notice from './Notice.svelte';
 	import RoomCards from './RoomCards.svelte';
 	import RoomScene from './RoomScene.svelte';
@@ -97,7 +98,6 @@
 
 	let status = $derived(view?.status ?? 'idle');
 	let node = $derived(view?.node ?? play.session.nodes.find((n) => n.id === play.session.start)!);
-	let look = $derived(play.host?.looks.find((l) => l === node.look));
 	let active = $derived(status === 'playing' || status === 'paused');
 	let allEndings = $derived(play.session.nodes.filter((n) => n.type === 'end').length);
 	let hidden = $derived(allEndings - found.length);
@@ -232,35 +232,34 @@
 
 	<div class="room">
 		<section class="stage" aria-label="Screen">
-			<div class="screen" class:cam={play.host} bind:this={screen}>
-				{#if play.host}
-					{@const src = resolve('/chat/[characterId]/portrait', { characterId: play.host.id })}
-					<img class="behind" {src} alt="" width="768" height="1024" />
-					<img class="host" {src} alt="" width="768" height="1024" />
-					<!-- All there from the start, so a change of mood is a fade and not a wait. -->
-					{#each play.host.looks as l (l)}
-						<img
-							class="host mood"
-							class:shown={l === look}
-							src="{src}?look={l}"
-							alt=""
-							width="768"
-							height="1024"
+			<div class="tray">
+				<div class="screen" class:cam={play.host} bind:this={screen}>
+					{#if play.host}
+						{@const src = resolve('/chat/[characterId]/portrait', { characterId: play.host.id })}
+						<MovingPortrait
+							{src}
+							looks={play.host.looks}
+							clips={play.host.clips}
+							look={node.look}
+							speaking={line !== null}
+							playing={status === 'playing'}
 						/>
-					{/each}
-					{#if line && reading && active}<p class="words">{line}</p>{/if}
-					<p class="name">{play.host.name} <span>AI character</span></p>
-				{:else}
-					<RoomScene realm={play.session.realm} seed={play.id} />
-				{/if}
-				<p class="status" class:on={status === 'playing'} role="status">{MESSAGE[status]}</p>
-				{#if status === 'loading'}
-					<span class="center"><Leader /></span>
-				{:else if counting && node.type === 'choice'}
-					<span class="corner"><Leader remainingMs={remaining!} totalMs={view!.timeoutMs!} /></span>
-				{/if}
-				<div class="bars" aria-hidden="true">
-					{#each BARS as weight, i (i)}<span style:--weight={weight}></span>{/each}
+						{#if line && reading && active}<p class="words">{line}</p>{/if}
+						<p class="name">{play.host.name} <span>AI character</span></p>
+					{:else}
+						<RoomScene scene={play.scene} sizes="(min-width: 1000px) 70vw, 100vw" eager />
+					{/if}
+					<p class="status" class:on={status === 'playing'} role="status">{MESSAGE[status]}</p>
+					{#if status === 'loading'}
+						<span class="center"><Leader /></span>
+					{:else if counting && node.type === 'choice'}
+						<span class="corner"
+							><Leader remainingMs={remaining!} totalMs={view!.timeoutMs!} /></span
+						>
+					{/if}
+					<div class="bars" aria-hidden="true">
+						{#each BARS as weight, i (i)}<span style:--weight={weight}></span>{/each}
+					</div>
 				</div>
 			</div>
 			<div class="about" class:idle={status === 'idle'}>
@@ -389,6 +388,14 @@
 		font: inherit;
 		font-weight: var(--weight-strong);
 		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	@media (max-width: 374px) {
+		.back,
+		.toggle {
+			font-size: var(--text-sm);
+		}
 	}
 
 	.back svg {
@@ -399,10 +406,10 @@
 	}
 
 	.toggle {
-		padding-inline: var(--space-1);
+		padding-inline: var(--space-2);
 		white-space: nowrap;
 		border: 1px solid transparent;
-		border-radius: var(--radius);
+		border-radius: var(--radius-pill);
 		background: none;
 		cursor: pointer;
 	}
@@ -414,6 +421,7 @@
 
 	.toggle[aria-pressed='true'] {
 		border-color: var(--color-border-strong);
+		background: var(--color-surface-raised);
 		color: var(--color-fg);
 	}
 
@@ -432,49 +440,13 @@
 		gap: var(--space-2);
 	}
 
+	/* A tall picture, as on a call: what is left after the title, the log and the buttons. */
 	.screen {
 		position: relative;
 		overflow: hidden;
-		aspect-ratio: 16 / 9;
+		block-size: clamp(184px, 100dvh - 480px, 640px);
 		margin-inline: calc(-1 * var(--gutter));
 		background: var(--color-surface);
-	}
-
-	/* Someone is there: a taller picture, as on a call. */
-	.screen.cam {
-		aspect-ratio: auto;
-		/* What is left after the title, the log and the buttons. */
-		block-size: clamp(200px, 100dvh - 480px, 640px);
-	}
-
-	.host,
-	.behind {
-		position: absolute;
-		inset: 0;
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
-		object-position: 50% 12%;
-	}
-
-	/* The light on them follows the voice. */
-	.host {
-		filter: brightness(calc(0.86 + var(--level, 0) * 0.5));
-	}
-
-	.behind {
-		display: none;
-		filter: blur(24px) brightness(0.45);
-		transform: scale(1.1);
-	}
-
-	.mood {
-		opacity: 0;
-		transition: opacity var(--dur-slow) var(--ease);
-	}
-
-	.mood.shown {
-		opacity: 1;
 	}
 
 	.words {
@@ -484,9 +456,9 @@
 		inline-size: fit-content;
 		max-inline-size: 48ch;
 		margin-inline: auto;
-		padding: var(--space-1) var(--space-2);
-		border-radius: var(--radius);
-		background: var(--color-dominant);
+		padding: var(--space-1) var(--space-3);
+		border-radius: var(--radius-lg);
+		background: var(--color-glass);
 		text-align: center;
 		text-wrap: balance;
 	}
@@ -495,11 +467,11 @@
 		position: absolute;
 		inset-block-start: var(--space-2);
 		inset-inline-start: var(--space-2);
-		padding-inline: var(--space-1);
-		border-radius: var(--radius);
-		background: var(--color-dominant);
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-pill);
+		background: var(--color-glass);
 		font-size: var(--text-sm);
-		line-height: var(--lh-sm);
+		line-height: var(--space-4);
 		font-weight: var(--weight-strong);
 	}
 
@@ -510,23 +482,11 @@
 
 	/* Under the name. */
 	.cam .status {
-		inset-block-start: calc(var(--space-2) + var(--space-4));
+		inset-block-start: calc(var(--space-2) + var(--space-5));
 	}
 
 	.cam .bars {
 		block-size: 12%;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.host {
-			animation: breathe 7s ease-in-out infinite alternate;
-		}
-	}
-
-	@keyframes breathe {
-		to {
-			transform: scale(1.03) translateY(-0.6%);
-		}
 	}
 
 	.status {
@@ -536,9 +496,9 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-1);
-		padding-inline: var(--space-1);
-		border-radius: var(--radius);
-		background: var(--color-dominant);
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-pill);
+		background: var(--color-glass);
 		color: var(--color-fg);
 		font-size: var(--text-sm);
 		line-height: var(--lh-sm);
@@ -563,7 +523,7 @@
 		display: grid;
 		padding: var(--space-1);
 		border-radius: 50%;
-		background: var(--color-dominant);
+		background: var(--color-glass);
 	}
 
 	.center {
@@ -592,8 +552,9 @@
 	.bars span {
 		flex: 1;
 		block-size: 100%;
+		border-radius: 1px;
 		background: var(--color-fg);
-		opacity: 0.75;
+		opacity: 0.6;
 		transform: scaleY(calc(0.03 + var(--level, 0) * var(--weight)));
 		transform-origin: bottom;
 	}
@@ -603,14 +564,15 @@
 	}
 
 	h1 {
-		font-size: var(--text-xl);
-		line-height: var(--lh-xl);
+		font-size: var(--text-lg);
+		line-height: var(--lh-lg);
+		letter-spacing: -0.02em;
 	}
 
 	.ending {
 		padding: var(--space-2);
 		border: 1px solid var(--color-gold);
-		border-radius: var(--radius);
+		border-radius: var(--radius-lg);
 		color: var(--color-fg-muted);
 		font-size: var(--text-sm);
 		line-height: var(--lh-sm);
@@ -618,7 +580,7 @@
 
 	.found {
 		color: var(--color-gold);
-		font-family: var(--font-display);
+		font-family: var(--font-brand);
 		font-size: var(--text-lg);
 		line-height: var(--lh-lg);
 	}
@@ -684,8 +646,7 @@
 	.more {
 		display: grid;
 		gap: var(--space-2);
-		padding-block-start: var(--space-3);
-		border-block-start: 1px solid var(--color-border);
+		margin-block-start: var(--space-4);
 	}
 
 	/* A short phone: the words take the meter's place, below the face. */
@@ -708,27 +669,30 @@
 		}
 
 		.screen {
+			aspect-ratio: 16 / 9;
+			block-size: auto;
 			max-block-size: calc(100dvh - 176px);
 			inline-size: 100%;
 			margin-inline: 0;
-			border-radius: var(--radius);
+			border-radius: var(--radius-lg);
+		}
+
+		/* The screen sits in a frame. */
+		.tray {
+			padding: var(--space-1);
+			border: 1px solid var(--color-border);
+			border-radius: calc(var(--radius-lg) + var(--space-1));
+			background: var(--color-surface);
+		}
+
+		h1 {
+			font-size: var(--text-xl);
+			line-height: var(--lh-xl);
+			letter-spacing: var(--tracking-display);
 		}
 
 		.about:not(.idle) .summary {
 			display: block;
-		}
-
-		.screen.cam {
-			aspect-ratio: 16 / 9;
-			block-size: auto;
-		}
-
-		.behind {
-			display: block;
-		}
-
-		.host {
-			object-fit: contain;
 		}
 
 		.panel {
@@ -736,13 +700,13 @@
 			max-block-size: calc(100dvh - 88px);
 			min-block-size: 480px;
 			border: 1px solid var(--color-border);
-			border-radius: var(--radius);
+			border-radius: calc(var(--radius-lg) + var(--space-1));
 			background: var(--color-surface);
 		}
 
 		.log {
 			max-block-size: none;
-			padding: var(--space-2);
+			padding: var(--space-3);
 		}
 
 		.controls {
@@ -765,8 +729,7 @@
 	}
 
 	.dim :global(.scene),
-	.dim .host,
-	.dim .behind {
+	.dim .screen :global(:is(img, video)) {
 		opacity: 0.3;
 	}
 

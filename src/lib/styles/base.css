@@ -43,8 +43,8 @@ h3 {
 
 h1,
 h2 {
-	font-family: var(--font-display);
 	font-weight: var(--weight-display);
+	letter-spacing: var(--tracking-display);
 }
 
 h1 {
@@ -95,6 +95,35 @@ a:hover {
 	letter-spacing: var(--tracking-label);
 	text-transform: uppercase;
 	color: var(--color-fg-subtle);
+}
+
+/* A picture or panel set into a frame, like glass in a tray: the curves share a centre. */
+.bezel {
+	padding: var(--space-1);
+	border: 1px solid var(--color-border);
+	border-radius: calc(var(--radius-lg) + var(--space-1));
+	background: var(--color-surface);
+}
+
+.bezel > * {
+	border-radius: var(--radius-lg);
+}
+
+/* Sections settle into place as they scroll in. Nothing is ever hidden. */
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.rise {
+			animation: rise linear both;
+			animation-timeline: view();
+			animation-range: entry 0% entry 80%;
+		}
+	}
+}
+
+@keyframes rise {
+	from {
+		transform: translateY(var(--space-8));
+	}
 }
 
 .visually-hidden {

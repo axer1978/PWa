@@ -5,6 +5,7 @@
 	"title": "An Audience After Midnight",
 	"summary": "The court has gone home. The queen has not. She sets the pace, and you say when. (Demo: test tones.)",
 	"realm": "court",
+	"scene": 3,
 	"character": "isolde",
 	"tags": ["AI voice", "Instructions", "Two paces"],
 	"access": "paid",
@@ -15,7 +16,7 @@
 			"id": "pace",
 			"type": "choice",
 			"clipId": "audience-pace",
-			"look": "amused",
+			"look": "listening",
 			"options": [
 				{ "label": "Take your time with me", "target": "slow" },
 				{ "label": "Don't make me wait", "target": "fast" }

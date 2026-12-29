@@ -5,6 +5,7 @@
 	"title": "Velvet and Iron",
 	"summary": "The curtains open only when you ask nicely. (Demo: test tones.)",
 	"realm": "hall",
+	"scene": 3,
 	"tags": ["Deep tones", "Long form", "Fast pace"],
 	"access": "paid",
 	"start": "intro",

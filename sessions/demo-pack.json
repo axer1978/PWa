@@ -5,6 +5,7 @@
 	"title": "The Last Candle",
 	"summary": "Stay until it burns down, or go before it does. (Demo: test tones.)",
 	"realm": "crypt",
+	"scene": 3,
 	"tags": ["Long form", "Fast pace"],
 	"access": "paid",
 	"start": "intro",

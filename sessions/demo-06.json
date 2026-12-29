@@ -5,6 +5,7 @@
 	"title": "The Bell Under Water",
 	"summary": "It still rings. Tonight it rings for you. (Demo: test tones.)",
 	"realm": "chapel",
+	"scene": 3,
 	"tags": ["Soft tones", "Short form", "Slow pace"],
 	"access": "paid",
 	"start": "intro",

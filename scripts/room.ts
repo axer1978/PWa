@@ -10,7 +10,6 @@
 // the chat's safety checks. Needs CHAT_API_KEY in .env (Venice) and ffmpeg (on Windows
 // the one in WSL is used). Speech costs money: "voice" stops above --max (5 dollars),
 // and lines that haven't changed are not bought again.
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs, parseEnv } from 'node:util';
@@ -18,6 +17,7 @@ import { getCharacters } from '../src/lib/server/chat/characters';
 import { apiModel } from '../src/lib/server/chat/model';
 import { validateSessionFile } from '../src/lib/server/content/session-files';
 import { captionsDir } from '../src/lib/server/play/words';
+import { ffmpeg } from './lib/ffmpeg';
 import { m4aLengthMs } from './lib/m4a';
 import { mp3LengthMs } from './lib/mp3';
 import {
@@ -89,17 +89,6 @@ function affordable(requests: Request[]) {
 	const usd = cost(requests);
 	console.log(`room: about $${usd.toFixed(2)} of new speech`);
 	if (usd > max) throw new Error(`that is over $${max}; raise it with --max`);
-}
-
-function ffmpeg(args: string[]) {
-	const own = spawnSync('ffmpeg', args, { encoding: 'utf8' });
-	const run =
-		own.error && process.platform === 'win32'
-			? spawnSync('wsl', ['-d', 'Ubuntu', '--exec', 'ffmpeg', ...args], { encoding: 'utf8' })
-			: own;
-	if (run.status !== 0) {
-		throw new Error(`ffmpeg failed: ${run.error?.message ?? run.stderr.slice(-500)}`);
-	}
 }
 
 function room(name: string | undefined) {

@@ -19,13 +19,15 @@
 	--color-on-accent: #0d080c;
 	/* Candle gold: hidden endings and nothing else. */
 	--color-gold: #dcb56c;
+	/* Panels that float over pictures; always with a blur behind them. */
+	--color-glass: rgb(22 15 21 / 0.82);
 
 	--dim-bg: #000000;
 	--dim-fg: #8c8c94;
 	--dim-accent: #b8566f;
 
-	/* Typography: two families. */
-	--font-display: 'Grenze Gotisch Variable', 'Iowan Old Style', Georgia, serif;
+	/* Typography: two families. The blackletter is for the name, the countdown and endings only. */
+	--font-brand: 'Grenze Gotisch Variable', 'Iowan Old Style', Georgia, serif;
 	--font-ui:
 		'Instrument Sans Variable', 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -38,9 +40,9 @@
 	--text-lg: 1.25rem; /* 20 */
 	--lh-lg: 2rem;
 	--text-xl: 2rem; /* 32 */
-	--lh-xl: 2.5rem;
-	--text-2xl: 3rem; /* 48 */
-	--lh-2xl: 3rem;
+	--lh-xl: 2.25rem;
+	--text-2xl: 2.5rem; /* 40 */
+	--lh-2xl: 2.75rem;
 	--text-3xl: 4rem; /* 64 */
 	--lh-3xl: 4rem;
 
@@ -48,6 +50,7 @@
 	--weight-body: 450;
 	--weight-strong: 600;
 	--tracking-label: 0.12em;
+	--tracking-display: -0.035em;
 
 	/* Spacing: 8px scale. */
 	--space-1: 8px;
@@ -61,11 +64,13 @@
 	--space-12: 96px;
 
 	/* Shape, motion, ergonomics. */
-	--radius: 2px;
+	--radius: 12px;
+	--radius-lg: 24px;
+	--radius-pill: 999px;
 	--dur-fast: 160ms;
 	--dur-base: 320ms;
-	--dur-slow: 640ms;
-	--ease: cubic-bezier(0.2, 0, 0, 1);
+	--dur-slow: 800ms;
+	--ease: cubic-bezier(0.32, 0.72, 0, 1);
 	--tap-min: 48px;
 	--tap-player: 72px;
 	--content-max: 560px;

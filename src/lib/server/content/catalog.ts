@@ -8,11 +8,16 @@ import { listSessionFiles, validateSessionFile } from './session-files';
 // startup. Server-only and served only behind the gate. Titles, labels and clip
 // ids are content and must never reach a pre-gate page or the client bundle.
 
+/** Pictures there are of every realm (scripts/scenes.ts). */
+const SCENES = 3;
+
 export interface CatalogEntry {
 	id: string;
 	title: string;
 	summary: string | undefined;
 	realm: RealmId;
+	/** Its picture (static/scenes): the rooms of a realm take turns. */
+	scene: string;
 	tags: string[];
 	access: 'free' | 'paid';
 	session: Session;
@@ -51,6 +56,7 @@ export function loadCatalog(dir: string): Catalog {
 			title: s.title,
 			summary: s.summary,
 			realm: s.realm,
+			scene: `${s.realm}-${s.scene ?? (entries.filter((e) => e.realm === s.realm).length % SCENES) + 1}`,
 			tags: s.tags ?? [],
 			access: s.access,
 			session: s,

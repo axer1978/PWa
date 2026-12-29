@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
-import { LOOKS } from '$lib/looks';
+import { CLIP_NAMES, LOOKS } from '$lib/looks';
 import type { PlayPageSession } from '$lib/player/api-types';
 import { plansFor } from '$lib/server/config/plan-view';
 import { getPlans } from '$lib/server/config/plans';
-import { getCharacters, portraitFile } from '$lib/server/chat/characters';
+import { clipFile, getCharacters, portraitFile } from '$lib/server/chat/characters';
 import { getCatalog } from '$lib/server/content/catalog';
 import { getDb } from '$lib/server/db';
 import { canPlay } from '$lib/server/entitlements';
@@ -18,20 +18,29 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	if (!entry) error(404, 'Not found');
 	const db = getDb();
 	const user = locals.user!;
-	const about = { id: entry.id, title: entry.title, summary: entry.summary ?? null };
+	const about = {
+		id: entry.id,
+		title: entry.title,
+		summary: entry.summary ?? null,
+		scene: entry.scene
+	};
 
 	if (!(await canPlay(db, user.id, entry))) {
 		return {
 			access: 'paywall' as const,
 			about,
-			realm: entry.realm,
 			plans: plansFor(entry.id, getPlans())
 		};
 	}
 	const who = getCharacters().characters.find((c) => c.id === entry.session.character);
 	const host =
 		who && portraitFile(who)
-			? { id: who.id, name: who.name, looks: LOOKS.filter((l) => portraitFile(who, l)) }
+			? {
+					id: who.id,
+					name: who.name,
+					looks: LOOKS.filter((l) => portraitFile(who, l)),
+					clips: CLIP_NAMES.filter((n) => clipFile(who, n))
+				}
 			: null;
 	const [progress, rooms] = await Promise.all([
 		loadProgress(db, user.id, entry),
